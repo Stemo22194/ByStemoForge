@@ -40,6 +40,8 @@ public class PreviewHost : Grid
 
     /// <summary>Whether modules and fields can be handled on the page.</summary>
     public bool Editable { get; set; }
+    /// <summary>Shows the scroll bar and stays at the same height when the page is written again.</summary>
+    public bool Scrolls { get; set; }
 
     public CoreWebView2? Browser => _web.CoreWebView2;
     public double Zoom => _web.ZoomFactor;
@@ -83,7 +85,7 @@ public class PreviewHost : Grid
         if (turn != _turn) return;
 
         _names = templates.ToDictionary(t => t.Id, t => t.Name);
-        var address = $"https://{Host}/{string.Join('/', composition.Page.Split('\\', '/').Select(Uri.EscapeDataString))}?{(solo != null ? "solo=" + solo : Editable ? "modifica" : "vista")}";
+        var address = $"https://{Host}/{string.Join('/', composition.Page.Split('\\', '/').Select(Uri.EscapeDataString))}?{(solo != null ? "solo=" + solo : Editable ? "modifica" : "vista")}{(Scrolls ? "&scorri" : "")}";
         if (address == _address) _web.CoreWebView2.Reload();
         else _web.CoreWebView2.Navigate(address);
         _address = address;

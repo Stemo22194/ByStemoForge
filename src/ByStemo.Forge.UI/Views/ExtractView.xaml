@@ -8,6 +8,10 @@
             <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,20" Text="Scegli la cartella di un progetto. Forge riconosce nome, contatti e colori del cliente e li trasforma in parti variabili. Il progetto originale viene solo letto."/>
             <Button Style="{StaticResource PrimaryButton}" Content="Scegli la cartella" HorizontalAlignment="Left" Click="Choose_Click"/>
             <TextBlock x:Name="StartError" Style="{StaticResource FieldError}" Margin="0,12,0,0"/>
+            <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Margin="0,20,0,24"/>
+            <TextBlock Text="Oppure crealo da zero" Style="{StaticResource Heading}" FontSize="22"/>
+            <TextBlock Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,20" Text="Parti da una struttura vuota che funziona già e scrivi il codice qui, con l'anteprima accanto."/>
+            <Button Content="Crea un modello" HorizontalAlignment="Left" Click="Create_Click"/>
         </StackPanel>
 
         <Grid x:Name="Work" Visibility="Collapsed">

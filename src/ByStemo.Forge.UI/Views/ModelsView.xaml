@@ -7,6 +7,7 @@
         <Border Style="{StaticResource Side}" BorderThickness="0,0,1,0">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="18,0,10,12">
+                    <Button Style="{StaticResource LinkButton}" Content="Crea un modello" Click="Create_Click"/>
                     <Button Style="{StaticResource LinkButton}" Content="Apri la libreria" Click="OpenLibrary_Click"/>
                     <Button Style="{StaticResource LinkButton}" Content="Aggiorna" ToolTip="Rilegge i modelli dalla cartella" Click="Refresh_Click"/>
                 </StackPanel>

@@ -17,7 +17,9 @@ public static partial class Placeholders
 
     public static bool IsKey(string value) => Key().IsMatch(value);
 
-    public static IEnumerable<string> KeysIn(string text) => Marker().Matches(text).Select(m => m.Groups[1].Value).Distinct();
+    public static IEnumerable<string> KeysIn(string text) => AllKeysIn(text).Distinct();
+    /// <summary>One entry for each time a key is written.</summary>
+    public static IEnumerable<string> AllKeysIn(string text) => Marker().Matches(text).Select(m => m.Groups[1].Value);
 
     /// <param name="markFields">For the preview: wraps visible values so that they can be clicked.</param>
     public static string Fill(string text, string fileName, IReadOnlyDictionary<string, string> values,

@@ -2,7 +2,7 @@
 (() => {
   if (window.top !== window || !window.chrome?.webview) return;
   const query = new URLSearchParams(location.search);
-  const solo = query.get('solo'), edit = query.has('modifica');
+  const solo = query.get('solo'), edit = query.has('modifica'), scrolls = edit || query.has('scorri');
   const post = (message) => window.chrome.webview.postMessage(message);
   const modules = new Map();
   let anchor = null, selected = null, press = null, dragging = null, layer = null;
@@ -10,7 +10,7 @@
   const style = document.createElement('style');
   style.textContent = edit
     ? '[data-forge-esempio]{opacity:.6}[data-forge-campo]{cursor:text}[data-forge-campo]:hover{background:rgb(71 120 232/.28)}*{user-select:none!important}'
-    : '::-webkit-scrollbar{display:none}';
+    : scrolls ? '' : '::-webkit-scrollbar{display:none}';
   const root = () => document.head ?? document.documentElement;
 
   const rect = (id) => modules.get(id).getBoundingClientRect();
@@ -70,11 +70,13 @@
     if (solo && modules.has(solo)) { const main = document.createElement('main'); main.append(modules.get(solo).cloneContents()); document.body.replaceChildren(main); modules.clear(); }
     if (edit) {
       layer = tools();
+      new ResizeObserver(frame).observe(document.body);
+      addEventListener('load', frame);
+    }
+    if (scrolls) {
       const y = sessionStorage.getItem('forge-y');
       if (y) scrollTo({ top: +y, behavior: 'instant' });
       addEventListener('scroll', () => { sessionStorage.setItem('forge-y', scrollY); frame(); }, { passive: true });
-      new ResizeObserver(frame).observe(document.body);
-      addEventListener('load', frame);
     }
     post({ tipo: 'pronta' });
   });

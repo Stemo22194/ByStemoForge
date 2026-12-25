@@ -7,13 +7,11 @@ Le versioni sono quelle pubbliche: la 0.1 è la prima caricata su GitHub. L'ordi
 | **0.1** | Libreria, composizione a blocchi, modifica del codice, "Nuovo modello" da un lavoro finito | Pubblicata |
 | **0.2** | Progetti riaperti per aggiungere moduli, collegamento con Scope | Fatta |
 | **0.3** | Logo e foto del cliente | Fatta |
-| **0.4** | Creare un modello da zero dentro Forge | Da fare |
+| **0.4** | Creare un modello da zero dentro Forge | Fatta |
 | **0.5** | Esportazione | Da fare |
 | **1.0** | Versione stabile: nome definitivo, guida breve, prova completa su un cliente reale | Alla fine |
 
 ## 0.4: creare un modello da zero
-
-Oggi un modello nasce da un lavoro finito, oppure scrivendo i file a mano nella libreria.
 
 - Nuova base o nuovo modulo da una struttura vuota già valida, con i punti di innesto al loro posto.
 - Editor di codice incorporato: creare, rinominare ed eliminare i file del modello.

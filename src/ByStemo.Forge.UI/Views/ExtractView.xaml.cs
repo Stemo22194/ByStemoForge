@@ -25,6 +25,7 @@ public partial class ExtractView : UserControl
 
     public event Action? StatusChanged;
     public event Action<Template>? Saved;
+    public event Action? CreateRequested;
 
     public ExtractView()
     {
@@ -36,6 +37,8 @@ public partial class ExtractView : UserControl
     public bool HasProject => _extractor != null;
     public string ProjectName => _extractor == null ? string.Empty : Path.GetFileName(_extractor.Root.TrimEnd('\\', '/'));
     public string Summary { get; private set; } = "Scegli un lavoro finito";
+
+    private void Create_Click(object sender, RoutedEventArgs e) => CreateRequested?.Invoke();
 
     private async void Choose_Click(object sender, RoutedEventArgs e)
     {

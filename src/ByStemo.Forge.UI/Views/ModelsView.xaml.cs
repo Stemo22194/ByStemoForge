@@ -31,6 +31,7 @@ public partial class ModelsView : UserControl
     private string? _selected;
 
     public event Action<Template>? UseRequested;
+    public event Action? CreateRequested;
     public event Action? StatusChanged;
 
     public ModelsView()
@@ -67,7 +68,7 @@ public partial class ModelsView : UserControl
         _loading = false;
         Table.SelectedItem = rows.FirstOrDefault(r => r.Template.Id == _selected) ?? rows.FirstOrDefault();
 
-        EmptyText.Text = all.Count == 0 ? "La libreria è vuota. Crea il primo modello da un lavoro finito, in \"Nuovo modello\"." : "Nessun modello corrisponde. Togli un filtro o cambia la ricerca.";
+        EmptyText.Text = all.Count == 0 ? "La libreria è vuota. Crea il primo modello da zero, o ricavalo da un lavoro finito in \"Nuovo modello\"." : "Nessun modello corrisponde. Togli un filtro o cambia la ricerca.";
         EmptyText.Visibility = rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         Table.Visibility = rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         Details.Visibility = rows.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -176,6 +177,8 @@ public partial class ModelsView : UserControl
         if (Ui.Above<DataGridRow>(e.OriginalSource) != null && UseButton.IsEnabled && Current is { } t) UseRequested?.Invoke(t);
     }
 
+    private void Create_Click(object sender, RoutedEventArgs e) => CreateRequested?.Invoke();
+
     private void OpenLibrary_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(Workspace.Settings.Library);
@@ -185,7 +188,7 @@ public partial class ModelsView : UserControl
     private void Refresh_Click(object sender, RoutedEventArgs e) => Workspace.Reload();
     private void OpenFolder_Click(object sender, RoutedEventArgs e) { if (Current is { } t) Ui.OpenFolder(t.Folder); }
 
-    private void EditCode_Click(object sender, RoutedEventArgs e) { if (Current is { } t) new Windows.CodeWindow(t) { Owner = Window.GetWindow(this) }.ShowDialog(); }
+    private void EditCode_Click(object sender, RoutedEventArgs e) { if (Current is { } t) new Windows.TemplateWindow(new TemplateEditor(t)) { Owner = Window.GetWindow(this) }.ShowDialog(); }
 
     private void Scope_Click(object sender, RoutedEventArgs e)
     {

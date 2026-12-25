@@ -12,7 +12,9 @@ Forge cataloga, compila e copia file: per lui un modello è una cartella, qualun
    Con **Codice** (Ctrl+E) modifichi il sorgente dei blocchi vedendo il risultato. La modifica vale solo per il progetto, finché non scegli **Salva nel modello**.
    Con **Da Scope** parti da una consulenza: Forge riprende i dati del cliente, propone i modelli collegati ai servizi richiesti e mette il resto tra le cose da fare.
    Con **Apri progetto** (Ctrl+O) riprendi un progetto già creato e aggiungi altri moduli, senza toccare ciò che hai modificato a mano.
-3. **Nuovo modello:** trasforma un lavoro finito in un modello. L'originale viene solo letto.
+3. **Nuovo modello:** trasforma un lavoro finito in un modello, e l'originale viene solo letto. Oppure **Crea un modello** da zero: Forge prepara una struttura che funziona già e la apre nell'editor.
+
+L'editor dei modelli tiene insieme file, codice, anteprima e parti variabili. Lo stesso si apre con **Modifica il codice** su un modello della libreria.
 
 Al primo avvio la libreria viene creata in `Documenti\ByStemo Forge\Modelli`, con una base e quattro moduli di esempio. La libreria vera è quella che costruisci tu, dai tuoi lavori. La cartella si cambia dalle impostazioni.
 
@@ -24,7 +26,7 @@ Cosa arriva dopo è nella [tabella di marcia](docs/tabella-di-marcia.md).
 
 | Cartella | Contenuto |
 |---|---|
-| `src/ByStemo.Forge.Core` | Il motore: schede, segnaposto, innesti, creazione, estrazione, progetti riaperti, archivio di Scope |
+| `src/ByStemo.Forge.Core` | Il motore: schede, segnaposto, innesti, creazione, estrazione, modifica dei modelli, progetti riaperti, archivio di Scope |
 | `src/ByStemo.Forge.UI` | L'applicazione WPF, .NET 8 |
 | `modelli` | I primi modelli, inclusi nell'eseguibile |
 | `tests` | Test del motore |

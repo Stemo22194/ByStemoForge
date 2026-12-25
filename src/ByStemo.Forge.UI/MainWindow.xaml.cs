@@ -47,6 +47,8 @@ public partial class MainWindow : Window
         Models.StatusChanged += ShowState;
         Extract.StatusChanged += ShowState;
         Extract.Saved += template => { Workspace.Reload(); Open(0); Models.Select(template.Id); };
+        Models.CreateRequested += CreateTemplate;
+        Extract.CreateRequested += CreateTemplate;
         Workspace.Changed += ShowState;
         Workspace.DataChanged += ShowState;
         // Templates may have been edited by hand in the meantime.
@@ -54,6 +56,16 @@ public partial class MainWindow : Window
         Deactivated += (_, _) => away = DateTime.Now;
         Activated += (_, _) => { if (DateTime.Now - away > TimeSpan.FromSeconds(3)) Workspace.Reload(); };
         ModelsTab.IsChecked = true;
+    }
+
+    private void CreateTemplate()
+    {
+        var window = new Windows.NewTemplateWindow { Owner = this };
+        if (window.ShowDialog() != true || window.Created is not { } editor) return;
+        Workspace.Reload();
+        Open(0);
+        Models.Select(editor.Template.Id);
+        new Windows.TemplateWindow(editor) { Owner = this }.ShowDialog();
     }
 
     private void ApplySkin(string palette, bool dark)

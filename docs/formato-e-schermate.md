@@ -171,8 +171,21 @@ Dal design system restano monogramma, Manrope e Inter, le tre palette. Ogni pale
 - **In Progetto**, il pulsante "Codice" (Ctrl+E) apre l'editor sotto la pagina, sul blocco scelto. La pagina si aggiorna mentre si scrive.
 - Le modifiche valgono **solo per il progetto aperto**: il modello nella libreria non cambia. Un punto nella struttura segnala i blocchi modificati, e `forge.json` li elenca in `modificati`.
 - "Salva nel modello" porta la modifica nella libreria, per i progetti successivi, e aumenta la versione del modello.
-- **In Modelli**, "Modifica il codice" lavora direttamente sul modello, compresa la scheda `modello.json`. Una scheda con errori non viene salvata.
+- **In Modelli**, "Modifica il codice" apre l'editor dei modelli e lavora direttamente sul modello.
 - Se nel codice compare un segnaposto che non è tra i campi, Forge lo segnala.
+
+### L'editor dei modelli
+
+Si apre da "Crea un modello" e da "Modifica il codice". A sinistra i file, al centro codice e anteprima, a destra le parti variabili e la scheda.
+
+- **Un modello nuovo parte già funzionante.** Una base `html` ha una pagina, i colori condivisi e i tre punti di innesto. Un modulo ha una sezione e il suo stile. Con altre tecnologie il modello parte vuoto.
+- **Il codice** si salva con "Salva" (Ctrl+S), tutti i file insieme. L'anteprima mostra anche ciò che non è ancora salvato. Una scheda con errori non viene salvata e niente cambia.
+- **File e parti variabili** cambiano subito. Un file eliminato va nel Cestino. Rinominando un file, la scheda lo segue; gli indirizzi scritti negli altri file no.
+- In un modulo, un file nuovo può essere copiato nel progetto o inserito in un punto della base.
+- Le immagini importate vengono alleggerite come quelle del cliente, e prendono un nome semplice.
+- Un segnaposto scritto nel codice e non ancora previsto si aggiunge con un clic. Al contrario, un clic su una parte variabile la scrive nel codice.
+- La chiave di una parte variabile non cambia quando se ne cambia il nome: i progetti la usano per ritrovare il dato.
+- La versione aumenta una volta per ogni apertura dell'editor, non a ogni salvataggio. Un modello appena creato resta alla 1 finché non chiudi.
 
 ### Un progetto già creato
 
@@ -204,6 +217,8 @@ L'anteprima mostra la pagina vera, quindi serve WebView2, il componente di Windo
 - Salvando un modello vengono esclusi `.git`, `node_modules`, file `.env`, chiavi e cartelle di compilazione.
 
 ## Stato
+
+**Versione 0.4.0:** modelli creati da zero dentro Forge, editor con file, parti variabili e anteprima.
 
 **Versione 0.3.0:** logo e foto del cliente, immagini variabili in "Nuovo modello".
 
