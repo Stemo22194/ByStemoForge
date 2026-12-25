@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace ByStemo.Forge.Core;
 
 /// <summary>What an update would write: the user sees it before confirming.</summary>
-public record UpdatePlan(IReadOnlyList<OutputFile> Added, IReadOnlyList<OutputFile> Changed, IReadOnlyList<ManualStep> NewSteps);
+public record UpdatePlan(IReadOnlyList<OutputFile> Added, IReadOnlyList<OutputFile> Changed, IReadOnlyList<ManualStep> NewSteps, Composition Composition);
 
 /// <summary>
 /// A project created by Forge and opened again. Its files may have been edited by hand since then, so nothing is
@@ -68,6 +68,10 @@ public class OpenedProject
         // The file may contain explicit nulls.
         record.Modules = (record.Modules ?? new()).Where(m => m?.Id != null).ToList();
         record.Values ??= new();
+        // Images are only taken from inside the project, whatever the file says.
+        foreach (var (key, value) in record.Values.ToList())
+            if (value?.StartsWith("[{") == true && Picture.Parse(value) is { } pictures)
+                record.Values[key] = Picture.Write(pictures.Where(p => !Path.IsPathRooted(p.File) && !p.File.Split('/', '\\').Contains("..")).ToList());
         record.Edited ??= new();
         record.Steps = (record.Steps ?? new()).Where(s => s?.Text != null).ToList();
         if (record.Base?.Id == null)
@@ -105,7 +109,7 @@ public class OpenedProject
                 else if (!File.ReadAllBytes(path).AsSpan().SequenceEqual(file.Content))
                     throw new ForgeException($"Nel progetto esiste già il file {file.Path}. Forge non lo sovrascrive: rinominalo o togli il modulo.");
             }
-            return new(added, changed, result.Steps);
+            return new(added, changed, result.Steps, result);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -124,7 +128,7 @@ public class OpenedProject
         record.Technology = Base.Technology;
         record.Modules.AddRange(modules.Select(m => new ProjectRecord.Used(m.Id, m.Version)));
         foreach (var field in Composer.Fields(modules))
-            record.Values[field.Key] = field.Resolve(data.GetValueOrDefault(field.Key));
+            record.Values[field.Key] = Composer.Remember(field, data, plan.Composition);
         record.Edited.AddRange((edits ?? new()).Where(e => modules.Any(m => m.Id == e.Key)).SelectMany(e => e.Value.Keys.Select(f => $"{e.Key}/{f}")));
         record.Steps.AddRange(plan.NewSteps);
         foreach (var step in record.Steps) step.Done = done.Contains(step.Text);

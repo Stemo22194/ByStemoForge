@@ -15,8 +15,8 @@ public class ForgeException : Exception
 public class TemplateField
 {
     public const string Text = "testo", LongText = "testo-lungo", Email = "email", Phone = "telefono",
-        Url = "url", Color = "colore", Choice = "scelta";
-    public static readonly string[] Types = { Text, LongText, Email, Phone, Url, Color, Choice };
+        Url = "url", Color = "colore", Choice = "scelta", Image = "immagine", Images = "immagini";
+    public static readonly string[] Types = { Text, LongText, Email, Phone, Url, Color, Choice, Image, Images };
 
     [JsonPropertyName("chiave")] public string Key { get; set; } = string.Empty;
     [JsonPropertyName("etichetta")] public string Label { get; set; } = string.Empty;
@@ -25,18 +25,23 @@ public class TemplateField
     [JsonPropertyName("obbligatorio")] public bool Required { get; set; }
     [JsonPropertyName("opzioni"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public List<string>? Options { get; set; }
 
+    [JsonIgnore] public bool IsPicture => Type is Image or Images;
+    /// <summary>For images, the example is the file used until one is chosen; several are separated by commas.</summary>
+    [JsonIgnore] public List<string> ExampleFiles => IsPicture ? Example.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries).ToList() : new();
+
     /// <summary>Returns what is wrong with a value, or null.</summary>
     public string? Problem(string? value)
     {
         value = value?.Trim() ?? string.Empty;
         if (value.Length == 0)
-            return Required ? "Da compilare." : null;
+            return !Required ? null : IsPicture ? "Da scegliere." : "Da compilare.";
         return Type switch
         {
             Email when !Regex.IsMatch(value, @"^[^@\s]+@[^@\s]+\.[^@\s]+$") => "Email non valida.",
             Phone when !Regex.IsMatch(value, @"^\+?[\d\s./-]{6,}$") => "Usa solo cifre, spazi e il + iniziale.",
             Color when !Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$") => "Scrivi il colore come #1E5A4A.",
             Url when !(Uri.TryCreate(value, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https") => "L'indirizzo deve iniziare con https://.",
+            Image or Images when Picture.Parse(value) is not { } list || Type == Image && list.Count > 1 => "Scegli di nuovo l'immagine.",
             Choice when Options?.Contains(value) != true => "Scegli una delle opzioni.",
             _ => null
         };
@@ -141,6 +146,23 @@ public class Template
         }
     }
 
+    /// <summary>Tells whether the content is still the same, whatever the line endings, the links to Scope and the date of the last check.</summary>
+    public string Fingerprint()
+    {
+        var card = JsonSerializer.Deserialize<Template>(JsonSerializer.Serialize(this, Json), Json)!;
+        (card.Scope, card.Verified) = (new(), null);
+        using var hash = System.Security.Cryptography.IncrementalHash.CreateHash(System.Security.Cryptography.HashAlgorithmName.SHA256);
+        void Add(string name, byte[] bytes)
+        {
+            hash.AppendData(System.Text.Encoding.UTF8.GetBytes(name + "\n"));
+            hash.AppendData(bytes.Where(b => b != '\r').ToArray());
+        }
+        Add(FileName, JsonSerializer.SerializeToUtf8Bytes(card, Json));
+        foreach (var file in ForgeFiles.List(Folder).Select(f => f.Replace('\\', '/')).Where(f => f != FileName).Order(StringComparer.Ordinal))
+            Add(file, File.ReadAllBytes(Path.Combine(Folder, file)));
+        return Convert.ToHexString(hash.GetHashAndReset());
+    }
+
     public void Save() => File.WriteAllText(Path.Combine(Folder, FileName), JsonSerializer.Serialize(this, Json));
 
     private void Validate()
@@ -172,6 +194,9 @@ public class Template
             if (field.Type == TemplateField.Color && (field.Example.Length == 0 || field.Problem(field.Example) != null))
                 throw new ForgeException($"il campo {field.Key} deve avere un colore di esempio, come #1E5A4A.");
         }
+        foreach (var field in Fields)
+            if (field.ExampleFiles.FirstOrDefault(f => !File.Exists(ForgeFiles.Inside(FilesPath, f))) is { } missing)
+                throw new ForgeException($"il campo {field.Key} indica un'immagine che non c'è: {missing}.");
         if (Fields.GroupBy(f => f.Key).FirstOrDefault(g => g.Count() > 1) is { } twice)
             throw new ForgeException($"il campo {twice.Key} compare due volte.");
         foreach (var (name, file) in Joints ?? new())

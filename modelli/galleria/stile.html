@@ -1,12 +1,10 @@
   <style>
     .galleria { padding: clamp(56px, 9vw, 112px) var(--margine, clamp(20px, 6vw, 88px)); }
     .galleria h2 { margin: 0 0 28px; }
-    .galleria__griglia { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; }
+    .galleria__griglia { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 10px; }
     .galleria__griglia button { padding: 0; border: 0; background: none; cursor: zoom-in; height: clamp(180px, 26vw, 360px); }
-    .galleria__griglia button:last-child { grid-column: 1 / -1; }
     .galleria__griglia img { width: 100%; height: 100%; object-fit: cover; }
     .galleria__vista { border: 0; padding: 0; background: none; max-width: 94vw; }
     .galleria__vista::backdrop { background: rgb(0 0 0 / .82); }
     .galleria__vista img { max-width: 94vw; max-height: 88vh; }
-    @media (max-width: 640px) { .galleria__griglia { grid-template-columns: 1fr 1fr; } .galleria__griglia button:first-child { grid-column: 1 / -1; } }
   </style>

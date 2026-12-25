@@ -18,7 +18,8 @@ public partial class ExtractView : UserControl
     private const int LongestLine = 4000;
 
     private Extractor? _extractor;
-    private List<Variable> _variables = new();
+    private List<Variable> _variables = new(), _pictures = new();
+    private List<Variable> All => _variables.Concat(_pictures).ToList();
     private List<string> _scope = new();
     private bool _loading;
 
@@ -47,8 +48,14 @@ public partial class ExtractView : UserControl
         StartError.Text = string.Empty;
         try
         {
-            var (extractor, variables) = await Task.Run(() => { var x = new Extractor(folder); return (x, x.Suggest()); });
-            (_extractor, _variables) = (extractor, variables);
+            (_extractor, _variables, _pictures) = await Task.Run(() =>
+            {
+                var x = new Extractor(folder);
+                var pictures = x.SuggestPictures();
+                foreach (var picture in pictures)
+                    if (ImageStore.Size(Path.Combine(x.Root, picture.Value)) is { } size) (picture.Width, picture.Height) = size;
+                return (x, x.Suggest(), pictures);
+            });
         }
         catch (ForgeException ex)
         {
@@ -67,6 +74,7 @@ public partial class ExtractView : UserControl
             : "Esclusi: " + string.Join(", ", _extractor.Skipped.Take(4)) + (_extractor.Skipped.Count > 4 ? $" e altri {_extractor.Skipped.Count - 4}" : "") + ".";
         OnlyHits.IsChecked = false;
         ShowVariables();
+        ShowPictures();
         ShowFiles();
     }
 
@@ -100,7 +108,7 @@ public partial class ExtractView : UserControl
         var selected = (FileList.SelectedItem as FileRow)?.Path;
         var rows = _extractor.Files.Where(f => f.Text != null).Select(f =>
         {
-            var hits = Extractor.Find(f.Text!.Text, f.Path, _variables);
+            var hits = Extractor.Find(f.Text!.Text, f.Path, All);
             return new FileRow(f.Path, hits.Count(h => h.Marker != null), hits.Count(h => h.Marker == null));
         }).OrderByDescending(r => r.Count + r.Leftovers > 0).ThenBy(r => r.Path, StringComparer.OrdinalIgnoreCase).ToList();
         _loading = true;
@@ -109,7 +117,7 @@ public partial class ExtractView : UserControl
         _loading = false;
         FilesTitle.Text = $"{Ui.Count(_extractor.Files.Count, "file", "file")}, {rows.Count(r => r.Count > 0)} con parti variabili";
         var words = rows.Sum(r => r.Leftovers);
-        Summary = $"{Ui.Count(_variables.Count(v => v.Enabled), "parte variabile", "parti variabili")}, {Ui.Count(rows.Sum(r => r.Count), "sostituzione", "sostituzioni")}"
+        Summary = $"{Ui.Count(All.Count(v => v.Enabled), "parte variabile", "parti variabili")}, {Ui.Count(rows.Sum(r => r.Count), "sostituzione", "sostituzioni")}"
             + (words > 0 ? $", {Ui.Count(words, "parola da rileggere", "parole da rileggere")}" : string.Empty);
         ShowCode();
         StatusChanged?.Invoke();
@@ -122,7 +130,7 @@ public partial class ExtractView : UserControl
     {
         if (_extractor == null || FileList.SelectedItem is not FileRow row) { Code.ItemsSource = null; return; }
         FileTitle.Text = row.Path;
-        var lines = Lines(_extractor.Files.First(f => f.Path == row.Path).Text!.Text, row.Path, _variables);
+        var lines = Lines(_extractor.Files.First(f => f.Path == row.Path).Text!.Text, row.Path, All);
         Code.ItemsSource = OnlyHits.IsChecked == true ? lines.Where(l => l.Changed).ToList() : lines;
     }
 
@@ -200,6 +208,56 @@ public partial class ExtractView : UserControl
         }
     }
 
+    private void ShowPictures()
+    {
+        PicturePanel.Children.Clear();
+        if (_pictures.Count == 0) return;
+        var bar = new Border { Style = Ui.Style("Bar"), Child = Ui.Label("Immagini che cambiano", "Strong") };
+        ((TextBlock)bar.Child).VerticalAlignment = VerticalAlignment.Center;
+        PicturePanel.Children.Add(bar);
+        PicturePanel.Children.Add(Ui.Label("Scegli logo e foto del cliente. Nel modello resterà un'immagine neutra al loro posto.", "Muted", new Thickness(16, 10, 16, 4)));
+        foreach (var picture in _pictures)
+        {
+            var text = new StackPanel { Margin = new Thickness(8, 0, 0, 0) };
+            var name = Ui.Label(picture.Label, "Strong");
+            text.Children.Add(name);
+            text.Children.Add(Ui.Label(picture.Value, "Muted"));
+            var rename = new TextBox { Text = picture.Label, MaxLength = 40, Margin = new Thickness(0, 6, 0, 0), Visibility = picture.Enabled ? Visibility.Visible : Visibility.Collapsed, ToolTip = "Il nome che vedrai compilando un progetto" };
+            System.Windows.Automation.AutomationProperties.SetName(rename, "Nome di " + picture.Value);
+            var error = Ui.Label(string.Empty, "FieldError");
+            rename.LostFocus += (_, _) =>
+            {
+                var label = rename.Text.Trim();
+                var key = Extractor.KeyFrom(label);
+                error.Text = label.Length == 0 ? "Scrivi un nome." : All.Any(v => v != picture && v.Key == key) ? "C'è già una parte con questo nome." : string.Empty;
+                if (error.Text.Length > 0 || label == picture.Label) return;
+                (picture.Label, picture.Key, name.Text) = (label, key, label);
+                ShowFiles();
+            };
+            var content = new DockPanel();
+            var frame = new Border { Width = 48, Height = 48, VerticalAlignment = VerticalAlignment.Top, CornerRadius = new CornerRadius(4) };
+            frame.SetResourceReference(BackgroundProperty, "color-canvas");
+            if (ImageStore.Thumbnail(Path.Combine(_extractor!.Root, picture.Value)) is { } thumbnail) frame.Child = new Image { Source = thumbnail };
+            content.Children.Add(frame);
+            content.Children.Add(text);
+            var box = new CheckBox { Content = content, IsChecked = picture.Enabled };
+            System.Windows.Automation.AutomationProperties.SetName(box, "Immagine " + picture.Value);
+            box.Click += (_, _) =>
+            {
+                picture.Enabled = box.IsChecked == true;
+                rename.Visibility = picture.Enabled ? Visibility.Visible : Visibility.Collapsed;
+                ShowFiles();
+            };
+            var all = new StackPanel();
+            all.Children.Add(box);
+            all.Children.Add(rename);
+            all.Children.Add(error);
+            var border = new Border { Padding = new Thickness(16, 9, 16, 9), BorderThickness = new Thickness(0, 0, 0, 1), Child = all };
+            border.SetResourceReference(Border.BorderBrushProperty, "color-border");
+            PicturePanel.Children.Add(border);
+        }
+    }
+
     private void AddVariable_Click(object sender, RoutedEventArgs e)
     {
         NewError.Text = AddVariable(NewValueBox.Text, NewLabelBox.Text) ?? string.Empty;
@@ -215,7 +273,7 @@ public partial class ExtractView : UserControl
         if (label.Length == 0) return "Dai un nome a questa parte.";
         var key = Extractor.KeyFrom(label);
         if (!Placeholders.IsKey(key)) return "Usa un nome con almeno una lettera.";
-        if (_variables.Any(v => v.Key == key)) return "C'è già una parte con questo nome.";
+        if (All.Any(v => v.Key == key)) return "C'è già una parte con questo nome.";
         if (_variables.Any(v => v.Value == value)) return "Questo testo è già una parte variabile.";
         var type = System.Text.RegularExpressions.Regex.IsMatch(value, "^#[0-9a-fA-F]{6}$") ? TemplateField.Color
             : value.Contains('@') && new TemplateField { Type = TemplateField.Email }.Problem(value) == null ? TemplateField.Email
@@ -246,7 +304,7 @@ public partial class ExtractView : UserControl
             Directory.CreateDirectory(Workspace.Settings.Library);
             var technology = TechnologyBox.Text.Trim().ToLowerInvariant();
             var template = _extractor.Save(Workspace.Settings.Library, NameBox.Text, DescriptionBox.Text, KindBox.SelectedIndex == 1 ? Core.Template.ModuleKind : Core.Template.BaseKind,
-                technology.Length == 0 ? "altro" : technology, _variables, _scope,
+                technology.Length == 0 ? "altro" : technology, All, _scope,
                 StepsBox.Text.Split('\n').Select(s => s.Trim()).Where(s => s.Length > 0).ToList());
             Reset();
             Saved?.Invoke(template);
@@ -262,7 +320,8 @@ public partial class ExtractView : UserControl
     private void Reset()
     {
         _extractor = null;
-        _variables = new();
+        (_variables, _pictures) = (new(), new());
+        PicturePanel.Children.Clear();
         Code.ItemsSource = null;
         FileList.ItemsSource = null;
         Summary = "Scegli un lavoro finito";

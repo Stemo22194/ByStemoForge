@@ -4,7 +4,7 @@
   "tipo": "base",
   "nome": "Vetrina per locali",
   "descrizione": "Una pagina per ristoranti, bar e botteghe.",
-  "versione": 1,
+  "versione": 2,
   "verificato": "2026-12-25",
   "tecnologia": "html",
   "scope": [
@@ -51,6 +51,18 @@
       "esempio": "Da martedì a domenica\n12:00 - 15:00 e 19:00 - 23:00"
     },
     {
+      "chiave": "LOGO",
+      "etichetta": "Logo",
+      "tipo": "immagine",
+      "esempio": ""
+    },
+    {
+      "chiave": "ICONA",
+      "etichetta": "Icona del sito",
+      "tipo": "immagine",
+      "esempio": "assets/icona.svg"
+    },
+    {
       "chiave": "COLORE_PRINCIPALE",
       "etichetta": "Colore principale",
       "tipo": "colore",
@@ -76,7 +88,6 @@
     }
   ],
   "passaggi": [
-    "Aggiungi la partita IVA e i link a privacy e cookie nel piè di pagina.",
-    "Sostituisci assets/icona.svg con il logo del cliente."
+    "Aggiungi la partita IVA e i link a privacy e cookie nel piè di pagina."
   ]
 }

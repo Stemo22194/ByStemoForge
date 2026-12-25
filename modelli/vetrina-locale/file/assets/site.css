@@ -29,7 +29,8 @@ a { color: inherit; }
 
 .testata { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding: 20px var(--margine); }
 .testata a { text-decoration: none; }
-.testata__nome { font: 700 21px var(--font-titoli); }
+.testata__nome { display: flex; align-items: center; gap: 12px; font: 700 21px var(--font-titoli); }
+.testata__nome img { height: 48px; width: auto; max-width: 180px; object-fit: contain; }
 .testata__telefono { font-weight: 600; white-space: nowrap; }
 
 .apertura {

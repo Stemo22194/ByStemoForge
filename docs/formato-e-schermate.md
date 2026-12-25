@@ -96,7 +96,26 @@ Regole:
 - Immagini, font e altri file non di testo vengono copiati identici.
 - Base e moduli che usano la stessa chiave condividono il valore: il telefono si scrive una volta.
 
-Tipi di campo: `testo`, `testo-lungo`, `email`, `telefono`, `url`, `colore`, `scelta`.
+Tipi di campo: `testo`, `testo-lungo`, `email`, `telefono`, `url`, `colore`, `scelta`, `immagine`, `immagini`.
+
+### Logo e foto
+
+```json
+{ "chiave": "LOGO", "etichetta": "Logo", "tipo": "immagine", "esempio": "assets/logo.svg" }
+```
+
+- `esempio` è un file dentro `file/`: resta al suo posto finché non si sceglie un'immagine, poi sparisce. Per `immagini` se ne indicano più di uno, separati da virgole. Può anche mancare.
+- `__LOGO__` diventa l'indirizzo dell'immagine visto dal file in cui è scritto, `__LOGO:descrizione__` il testo alternativo.
+- Ciò che sta tra questi commenti si ripete per ogni immagine, e sparisce se non ce n'è nessuna:
+
+```html
+<!-- forge:ripeti FOTO -->
+<img src="__FOTO__" alt="__FOTO:descrizione__">
+<!-- forge:fine FOTO -->
+```
+
+- Un'immagine non scelta diventa una voce di `DA-FARE.md`.
+- Le foto JPG sono riportate a 2000 pixel al massimo, raddrizzate e senza i dati della fotocamera. I PNG si riducono solo se più grandi. SVG, WebP, GIF e AVIF restano identici.
 
 ### I punti di innesto
 
@@ -186,11 +205,13 @@ L'anteprima mostra la pagina vera, quindi serve WebView2, il componente di Windo
 
 ## Stato
 
+**Versione 0.3.0:** logo e foto del cliente, immagini variabili in "Nuovo modello".
+
 **Versione 0.2.0:** progetti riaperti per aggiungere moduli, collegamento con le consulenze di Scope.
 
 **Versione 0.1.0**, la prima pubblicata: modifica del codice dei blocchi, le tre schermate, basi e moduli, segnaposto, innesti, `forge.json`, tre palette in chiaro e scuro, una base e quattro moduli in HTML.
 
-**Da valutare:** aggiornamento dei progetti quando un modello cambia (`forge.json` ricorda le versioni usate, ma non il loro contenuto), campi immagine per logo e foto.
+**Dopo:** vedi la [tabella di marcia](tabella-di-marcia.md).
 
 ## Da dove vengono i contenuti
 

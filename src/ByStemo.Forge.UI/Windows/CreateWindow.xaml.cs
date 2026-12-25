@@ -18,7 +18,7 @@ public partial class CreateWindow : Window
         ContentText.Text = string.Join(", ", Workspace.Chosen.Select(t => t.Name)) + (changed == 0 ? "" : changed == 1 ? ". Un blocco ha il codice modificato." : $". {changed} blocchi hanno il codice modificato.");
         var name = Placeholders.Slug(Workspace.Draft.Values.GetValueOrDefault("NOME_CLIENTE") ?? string.Empty);
         FolderBox.Text = Path.Combine(Workspace.Settings.Projects, name.Length == 0 ? "nuovo-progetto" : name);
-        var empty = Workspace.Fields.Where(f => f.Resolve(Workspace.Draft.Values.GetValueOrDefault(f.Key)).Length == 0).Select(f => f.Label).ToList();
+        var empty = Workspace.Fields.Where(f => !f.IsPicture && f.Resolve(Workspace.Draft.Values.GetValueOrDefault(f.Key)).Length == 0).Select(f => f.Label).ToList();
         EmptyText.Text = empty.Count == 0 ? string.Empty : $"Restano vuoti: {string.Join(", ", empty)}. Nell'anteprima vedi un esempio, nel progetto non ci sarà nulla.";
         EmptyText.Visibility = empty.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         PreviewKeyDown += (_, e) => { if (e.Key == Key.Escape) Close(); };

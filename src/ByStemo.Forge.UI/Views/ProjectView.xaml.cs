@@ -326,9 +326,9 @@ public partial class ProjectView : UserControl
     {
         _inputs.Clear();
         DataPanel.Children.Clear();
-        static string GroupOf(TemplateField f) => f.Type == TemplateField.Color ? "Colori"
+        static string GroupOf(TemplateField f) => f.Type == TemplateField.Color ? "Colori" : f.IsPicture ? "Immagini"
             : f.Type is TemplateField.Phone or TemplateField.Email or TemplateField.Url || f.Key is "INDIRIZZO" or "ORARI" ? "Contatti" : "Testi";
-        foreach (var group in Workspace.Fields.GroupBy(GroupOf).OrderBy(g => g.Key switch { "Testi" => 0, "Contatti" => 1, _ => 2 }))
+        foreach (var group in Workspace.Fields.GroupBy(GroupOf).OrderBy(g => g.Key switch { "Testi" => 0, "Contatti" => 1, "Immagini" => 2, _ => 3 }))
         {
             var panel = new StackPanel { Margin = new Thickness(16, 14, 16, 2) };
             panel.Children.Add(Ui.Label(group.Key, "Strong", new Thickness(0, 0, 0, 10)));
@@ -371,6 +371,14 @@ public partial class ProjectView : UserControl
         {
             var box = new ComboBox { ItemsSource = field.Options, SelectedItem = field.Resolve(value) };
             box.SelectionChanged += (_, _) => Changed(box.SelectedItem as string ?? string.Empty);
+            input = box;
+            row.Children.Add(box);
+        }
+        else if (field.IsPicture)
+        {
+            var box = new PictureInput(field, value);
+            // The images still to choose are among the things to do.
+            box.Changed += text => { Changed(text); ShowSteps(); };
             input = box;
             row.Children.Add(box);
         }
@@ -429,8 +437,8 @@ public partial class ProjectView : UserControl
         // The browser keeps the keyboard until the window takes it back.
         Window.GetWindow(this)?.Activate();
         found.Input.BringIntoView();
-        found.Input.Focus();
-        Keyboard.Focus(found.Input);
+        if (found.Input is PictureInput) found.Input.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
+        else Keyboard.Focus(found.Input);
         (found.Input as TextBox)?.SelectAll();
     }
 

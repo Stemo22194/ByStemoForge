@@ -18,6 +18,8 @@ public static class Workspace
     {
         Settings = settings;
         Draft = Draft.Load();
+        ImageStore.CleanUp(Draft.Values.Values);
+        RefreshExamples(settings.Library);
         InstallFirstTemplates(settings.Library);
         Reload();
     }
@@ -117,7 +119,8 @@ public static class Workspace
 
     /// <summary>What is left to do by hand, with who asks for it.</summary>
     public static List<ManualStep> Steps => (Opened?.Record.Steps.Select(s => new ManualStep(s.Template, s.Text)) ?? Enumerable.Empty<ManualStep>())
-        .Concat(Chosen.SelectMany(t => t.Steps.Select(s => new ManualStep(t.Name, s)))).Concat(ExtraSteps).ToList();
+        .Concat(Chosen.SelectMany(t => t.Steps.Select(s => new ManualStep(t.Name, s)))).Concat(ExtraSteps)
+        .Concat(Composer.PictureSteps(Chosen, Draft.Values)).ToList();
 
     public static List<ManualStep> ExtraSteps => Draft.ToDo.Select(f => new ManualStep("Scope", "Realizza: " + f)).ToList();
 
@@ -206,12 +209,45 @@ public static class Workspace
         Draft.Modules = Draft.Modules.Distinct().Where(id => Base is { } b && Find(id)?.FitsWith(b) == true && Opened?.Uses(id) != true).ToList();
     }
 
+    // Examples as the first version installed them. Those never changed since then take the new form;
+    // anything touched by the user, even a single character, is left alone.
+    private static readonly Dictionary<string, string> FirstExamples = new()
+    {
+        ["galleria"] = "200FF55813B6239C5CB49D170889AA80A8076D1CD3181657AF732E3CF2F3745E", ["vetrina-locale"] = "0BB68BB03931F192E77D70BC23F2C569ADF46E9C91914BE02ECC31B3EAE26B3D"
+    };
+
+    private static void RefreshExamples(string library)
+    {
+        foreach (var (id, mark) in FirstExamples)
+            try
+            {
+                var folder = Path.Combine(library, id);
+                if (!File.Exists(Path.Combine(folder, Template.FileName)) || Template.Load(folder) is not { Version: 1 } old || old.Fingerprint() != mark) continue;
+                Install(library, id + "/");
+                // The links to Scope and the date of the check belong to the user.
+                var now = Template.Load(folder);
+                if (old.Scope.Count > 0) now.Scope = old.Scope;
+                now.Verified = old.Verified;
+                now.Save();
+                Log.Write($"Esempio aggiornato: {id}");
+            }
+            catch (Exception ex) when (ex is ForgeException or IOException or UnauthorizedAccessException)
+            {
+                Log.Write($"Esempio non aggiornato: {id}", ex);
+            }
+    }
+
     private static void InstallFirstTemplates(string library)
     {
-        if (Directory.Exists(library)) return;
+        if (!Directory.Exists(library)) Install(library, string.Empty);
+    }
+
+    private static void Install(string library, string only)
+    {
         var assembly = Assembly.GetExecutingAssembly();
         const string prefix = "modelli/";
-        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix)))
+        // On the disk of the build the names may come with either slash.
+        foreach (var name in assembly.GetManifestResourceNames().Where(n => n.StartsWith(prefix) && n.Replace('\\', '/').StartsWith(prefix + only)))
         {
             var path = ForgeFiles.Inside(library, name[prefix.Length..].Replace('/', '\\'));
             Directory.CreateDirectory(Path.GetDirectoryName(path)!);

@@ -7,7 +7,7 @@
   <meta name="description" content="__DESCRIZIONE__">
   <meta property="og:title" content="__NOME_CLIENTE__">
   <meta property="og:description" content="__DESCRIZIONE__">
-  <link rel="icon" href="assets/icona.svg" type="image/svg+xml">
+  <link rel="icon" href="__ICONA__">
   <link rel="stylesheet" href="assets/site.css">
   <script type="application/ld+json">
   {
@@ -24,7 +24,12 @@
   <a class="salta" href="#contenuto">Vai al contenuto</a>
 
   <header class="testata">
-    <a class="testata__nome" href="#">__NOME_CLIENTE__</a>
+    <a class="testata__nome" href="#">
+      <!-- forge:ripeti LOGO -->
+      <img src="__LOGO__" alt="__LOGO:descrizione__">
+      <!-- forge:fine LOGO -->
+      __NOME_CLIENTE__
+    </a>
     <a class="testata__telefono" href="tel:__TELEFONO:tel__">__TELEFONO__</a>
   </header>
 

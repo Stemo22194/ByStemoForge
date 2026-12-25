@@ -4,13 +4,19 @@
   "tipo": "modulo",
   "nome": "Galleria",
   "descrizione": "Griglia di foto con ingrandimento.",
-  "versione": 1,
+  "versione": 2,
   "verificato": "2026-12-25",
   "tecnologia": "html",
   "scope": [
     "Sito vetrina"
   ],
   "campi": [
+    {
+      "chiave": "FOTO",
+      "etichetta": "Foto della galleria",
+      "tipo": "immagini",
+      "esempio": "assets/galleria/foto-1.svg, assets/galleria/foto-2.svg, assets/galleria/foto-3.svg, assets/galleria/foto-4.svg"
+    },
     {
       "chiave": "COLORE_PRINCIPALE",
       "etichetta": "Colore principale",
@@ -29,7 +35,5 @@
     "sezioni": "sezione.html",
     "script": "script.html"
   },
-  "passaggi": [
-    "Sostituisci i segnaposto in assets/galleria con le foto del cliente e descrivile nel testo alternativo."
-  ]
+  "passaggi": []
 }

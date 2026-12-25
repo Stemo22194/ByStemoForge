@@ -8,6 +8,7 @@ Forge cataloga, compila e copia file: per lui un modello è una cartella, qualun
 
 1. **Modelli:** scegli una base, o un modulo, dalla libreria.
 2. **Progetto:** trascina i moduli sulla pagina, compila i dati del cliente, crea il progetto.
+   Logo e foto si scelgono dal computer o si trascinano nel pannello dei dati. Forge ne usa una copia alleggerita e senza la posizione GPS: gli originali non cambiano.
    Con **Codice** (Ctrl+E) modifichi il sorgente dei blocchi vedendo il risultato. La modifica vale solo per il progetto, finché non scegli **Salva nel modello**.
    Con **Da Scope** parti da una consulenza: Forge riprende i dati del cliente, propone i modelli collegati ai servizi richiesti e mette il resto tra le cose da fare.
    Con **Apri progetto** (Ctrl+O) riprendi un progetto già creato e aggiungi altri moduli, senza toccare ciò che hai modificato a mano.
@@ -16,6 +17,8 @@ Forge cataloga, compila e copia file: per lui un modello è una cartella, qualun
 Al primo avvio la libreria viene creata in `Documenti\ByStemo Forge\Modelli`, con una base e quattro moduli di esempio. La libreria vera è quella che costruisci tu, dai tuoi lavori. La cartella si cambia dalle impostazioni.
 
 Le regole per scrivere un modello sono in [docs/formato-e-schermate.md](docs/formato-e-schermate.md).
+
+Cosa arriva dopo è nella [tabella di marcia](docs/tabella-di-marcia.md).
 
 ## Struttura
 

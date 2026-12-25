@@ -9,7 +9,7 @@ namespace ByStemo.Forge.Core;
 /// <summary>Replaces __CHIAVE__ and __CHIAVE:forma__, adapting each value to the place it lands in.</summary>
 public static partial class Placeholders
 {
-    [GeneratedRegex("__([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)(?::([a-z]+))?__")]
+    [GeneratedRegex("__([A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*)(?::([a-z0-9]+))?__")]
     private static partial Regex Marker();
 
     [GeneratedRegex("^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$")]
@@ -21,13 +21,15 @@ public static partial class Placeholders
 
     /// <param name="markFields">For the preview: wraps visible values so that they can be clicked.</param>
     public static string Fill(string text, string fileName, IReadOnlyDictionary<string, string> values,
-        bool markFields = false, IReadOnlySet<string>? examples = null)
+        bool markFields = false, IReadOnlySet<string>? examples = null, IReadOnlyDictionary<string, IReadOnlyList<Picture>>? pictures = null)
     {
         var place = PlaceOf(fileName);
         var html = place == Place.HtmlText ? new HtmlScanner(text) : null;
         return Marker().Replace(text, match =>
         {
             var key = match.Groups[1].Value;
+            if (pictures?.TryGetValue(key, out var images) == true)
+                return FromPictures(images, match.Groups[2].Value, fileName) is { } found ? Escape(found, html?.PlaceAt(match.Index) ?? place) : match.Value;
             if (!values.TryGetValue(key, out var value))
                 return match.Value;
             var where = html?.PlaceAt(match.Index) ?? place;
@@ -38,6 +40,40 @@ public static partial class Placeholders
                 ? $"<span data-forge-campo=\"{key}\"{(examples?.Contains(key) == true ? " data-forge-esempio" : "")}>{escaped}</span>"
                 : escaped;
         });
+    }
+
+    // "" and "descrizione" are the first image; i2 and d2 are written by Repeat for the others.
+    private static string? FromPictures(IReadOnlyList<Picture> images, string form, string fileName)
+    {
+        var number = 1;
+        if (form.Length > 1 && form[0] is 'i' or 'd' && int.TryParse(form.AsSpan(1), out var n)) (number, form) = (n, form[0] == 'i' ? "" : "descrizione");
+        if (form is not ("" or "descrizione")) return null;
+        if (number < 1 || number > images.Count) return string.Empty;
+        return form.Length > 0 ? images[number - 1].Text : Link(fileName, images[number - 1].File);
+    }
+
+    /// <summary>The address of a file of the project, as seen from another one.</summary>
+    public static string Link(string from, string to)
+    {
+        // A part left aside will be pasted in the page, so it speaks from there.
+        var folder = from.Replace('\\', '/').StartsWith(Composer.ByHandFolder + "/") ? "" : Path.GetDirectoryName(from) ?? "";
+        const string root = @"C:\progetto";
+        var relative = Path.GetRelativePath(Path.Combine(root, folder), Path.Combine(root, to));
+        return string.Join('/', relative.Split('\\', '/').Select(p => p == ".." ? p : Uri.EscapeDataString(p)));
+    }
+
+    /// <summary>Writes what stands between "forge:ripeti CHIAVE" and "forge:fine CHIAVE" once for each image; with none it disappears.</summary>
+    public static string Repeat(string text, IReadOnlyDictionary<string, IReadOnlyList<Picture>> pictures)
+    {
+        foreach (var (key, images) in pictures)
+        {
+            string Mark(string word) => $@"(?:<!--[ \t]*forge:{word}[ \t]+{key}[ \t]*-->|\{{?/\*[ \t]*forge:{word}[ \t]+{key}[ \t]*\*/\}}?)";
+            // A comment alone on its line takes the line away with it.
+            text = Regex.Replace(text, $@"(?:(?<=^|\n)[ \t]*{Mark("ripeti")}[ \t]*\r?\n|{Mark("ripeti")})(?<body>.*?)(?:(?<=\n)[ \t]*{Mark("fine")}[ \t]*(?:\r?\n|\z)|{Mark("fine")})",
+                m => string.Concat(Enumerable.Range(1, images.Count).Select(n => m.Groups["body"].Value.Replace($"__{key}__", $"__{key}:i{n}__").Replace($"__{key}:descrizione__", $"__{key}:d{n}__"))),
+                RegexOptions.Singleline);
+        }
+        return text;
     }
 
     /// <summary>File and folder names take the simplified form, the only one always allowed by Windows.</summary>

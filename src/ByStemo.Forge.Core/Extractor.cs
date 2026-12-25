@@ -11,6 +11,9 @@ public class Variable
     public string Value { get; set; } = string.Empty;
     public bool Enabled { get; set; } = true;
     public bool Required { get; set; }
+    /// <summary>For images: the proportions kept by the neutral picture that takes their place.</summary>
+    public int Width { get; set; } = 1200;
+    public int Height { get; set; } = 800;
 }
 
 public record SourceFile(string Path, TextContent? Text);
@@ -131,6 +134,35 @@ public class Extractor
         return found;
     }
 
+    /// <summary>Images shown by the pages. The user says which ones change from client to client.</summary>
+    public List<Variable> SuggestPictures()
+    {
+        var found = new List<Variable>();
+        foreach (var path in Files.Select(f => f.Path).Where(Picture.IsPicture))
+        {
+            var name = Path.GetFileNameWithoutExtension(path);
+            var label = name.Contains("logo", StringComparison.OrdinalIgnoreCase) ? "Logo" : Regex.Replace(name, @"[-_\s]+", " ").Trim();
+            if (label.Length == 0) label = "Immagine";
+            label = char.ToUpper(label[0]) + label[1..];
+            var variable = new Variable { Type = TemplateField.Image, Value = path.Replace('\\', '/'), Enabled = true };
+            if (!Files.Any(f => f.Text != null && f.Path != path && FindPicture(f.Text.Text, f.Path, variable.Value).Any())) continue;
+            for (var n = 1; variable.Key.Length == 0 || found.Any(v => v.Key == variable.Key); n++)
+                (variable.Label, variable.Key) = n == 1 ? (label, KeyFrom(label)) : ($"{label} {n}", KeyFrom($"{label} {n}"));
+            variable.Enabled = false;
+            found.Add(variable);
+        }
+        return found;
+    }
+
+    // The same image may be written from the page, from the root of the site or from a style sheet beside it.
+    private static IEnumerable<Match> FindPicture(string text, string path, string picture)
+    {
+        var near = Placeholders.Link(path, picture.Replace('/', '\\'));
+        var far = Placeholders.Link("index.html", picture.Replace('/', '\\'));
+        string Forms(string link) => string.Join('|', new[] { link, Uri.UnescapeDataString(link), Placeholders.Encode(Uri.UnescapeDataString(link)) }.Distinct().Select(Regex.Escape));
+        return Regex.Matches(text, $@"(?<=^|[""'(\s=,])(?:(?:\./)?(?:{Forms(near)})|/(?:{Forms(far)}))(?=[""')\s?#,]|$)");
+    }
+
     public static string KeyFrom(string label)
     {
         var key = Placeholders.Slug(label).Replace('-', '_').ToUpperInvariant();
@@ -161,6 +193,11 @@ public class Extractor
         foreach (var variable in active.OrderByDescending(v => v.Value.Length))
         {
             var value = variable.Value.Trim();
+            if (variable.Type == TemplateField.Image)
+            {
+                foreach (var match in FindPicture(text, path, value)) Take(match.Index, match.Length, $"__{variable.Key}__", variable.Key);
+                continue;
+            }
             // The same number may be written in several ways: with the prefix, without spaces, inside links.
             if (variable.Type == TemplateField.Phone)
                 foreach (Match match in Regex.Matches(text, @"(?<![\w#.])\+?\d[\d ./-]{5,}\d(?!\w)"))
@@ -236,7 +273,21 @@ public class Extractor
         {
             template.Folder = draft;
             Directory.CreateDirectory(template.FilesPath);
-            foreach (var file in Files)
+            var pictures = used.Where(v => v.Type == TemplateField.Image).ToDictionary(v => v.Value.Replace('/', '\\'), StringComparer.OrdinalIgnoreCase);
+            foreach (var (original, variable) in pictures)
+            {
+                // The previous client's image stays out, and so does its name: a neutral one keeps its place and its shape.
+                var stem = Path.Combine(Path.GetDirectoryName(original) ?? "", Placeholders.Slug(variable.Key));
+                var sample = stem + ".svg";
+                for (var n = 2; !sample.Equals(original, StringComparison.OrdinalIgnoreCase) && Files.Any(f => f.Path.Equals(sample, StringComparison.OrdinalIgnoreCase))
+                    || File.Exists(Path.Combine(template.FilesPath, sample)); n++)
+                    sample = stem + $"-{n}.svg";
+                var place = ForgeFiles.Inside(template.FilesPath, sample);
+                Directory.CreateDirectory(Path.GetDirectoryName(place)!);
+                File.WriteAllText(place, Neutral(variable));
+                template.Fields.Single(f => f.Key == variable.Key).Example = sample.Replace('\\', '/');
+            }
+            foreach (var file in Files.Where(f => !pictures.ContainsKey(f.Path)))
             {
                 // A module made of parts keeps them beside its card.
                 var joint = kind == Template.ModuleKind && JointOf(file.Path) is { } j ? j : null;
@@ -274,6 +325,9 @@ public class Extractor
     {
         "stile.html" => "stile", "sezione.html" => Composer.SectionJoint, "script.html" => "script", _ => null
     };
+
+    private static string Neutral(Variable v) => $"<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{v.Width}\" height=\"{v.Height}\" viewBox=\"0 0 {v.Width} {v.Height}\">"
+        + $"<rect width=\"100%\" height=\"100%\" fill=\"#C9CDD3\"/><text x=\"50%\" y=\"50%\" dy=\".35em\" text-anchor=\"middle\" font-family=\"sans-serif\" font-size=\"{Math.Max(8, Math.Min(v.Width / 12, v.Height / 4))}\" fill=\"#4A505A\">{Placeholders.Encode(v.Label)}</text></svg>";
 
     // The previous client's data must not travel inside the template.
     private static string ExampleFor(Variable v) => v.Type switch
