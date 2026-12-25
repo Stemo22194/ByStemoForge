@@ -140,9 +140,43 @@ public static class Ui
         }
     }
 
+    /// <summary>Opens the folder with the file, or the folder itself, already selected.</summary>
+    public static void ShowInFolder(string path)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\""));
+        }
+        catch (Exception ex)
+        {
+            Log.Write("Cartella non aperta", ex);
+        }
+    }
+
     public static string Count(int n, string one, string many) => n == 1 ? "1 " + one : $"{n} {many}";
 
     // ---- Native window details
+
+    private struct Area { public int Left, Top, Right, Bottom; }
+    private struct MonitorInfo { public int Size; public Area Whole, Work; public int Flags; }
+    [DllImport("user32.dll")] private static extern bool GetWindowRect(IntPtr hwnd, out Area area);
+    [DllImport("user32.dll")] private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int fallback);
+    [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+    [DllImport("user32.dll")] private static extern bool SetWindowPos(IntPtr hwnd, IntPtr after, int x, int y, int width, int height, int flags);
+
+    // The size remembered may be too much for the screen the window opens on: its title bar would end up out of reach.
+    private static void KeepOnScreen(Window window)
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(window).Handle;
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (window.WindowState != WindowState.Normal || !GetWindowRect(hwnd, out var now) || !GetMonitorInfo(MonitorFromWindow(hwnd, 2), ref info)) return;
+        var work = info.Work;
+        var (width, height) = (Math.Min(now.Right - now.Left, work.Right - work.Left), Math.Min(now.Bottom - now.Top, work.Bottom - work.Top));
+        var (x, y) = (Math.Clamp(now.Left, work.Left, work.Right - width), Math.Clamp(now.Top, work.Top, work.Bottom - height));
+        if (x == now.Left && y == now.Top && width == now.Right - now.Left && height == now.Bottom - now.Top) return;
+        const int keepOrder = 0x4, keepFocus = 0x10;
+        SetWindowPos(hwnd, IntPtr.Zero, x, y, width, height, keepOrder | keepFocus);
+    }
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
@@ -150,6 +184,7 @@ public static class Ui
     /// <summary>Makes the native title bar follow the palette (Windows 11; ignored elsewhere).</summary>
     public static void TintCaption(Window window)
     {
+        window.Loaded += (_, _) => KeepOnScreen(window);
         void Apply()
         {
             var handle = new WindowInteropHelper(window).Handle;

@@ -93,6 +93,51 @@ public class PreviewHost : Grid
         _web.Visibility = Visibility.Visible;
     }
 
+    /// <summary>The page as a PNG picture, as wide as asked: whole, or only its first part when a height is given.</summary>
+    public async Task<byte[]> CaptureAsync(Composition composition, IEnumerable<Template> templates, int width, int? top = null, double scale = 1)
+    {
+        var loaded = new TaskCompletionSource();
+        void Completed(object? sender, CoreWebView2NavigationCompletedEventArgs e) => loaded.TrySetResult();
+        if (!await (_ready ??= StartAsync()))
+            throw new ForgeException("Per creare l'immagine serve l'anteprima, che su questo computer non è disponibile.");
+        var core = _web.CoreWebView2;
+        core.NavigationCompleted += Completed;
+        try
+        {
+            // The window is not the page: size and zoom are those of the device asked for.
+            _web.ZoomFactor = 1;
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setDeviceMetricsOverride", JsonSerializer.Serialize(new { width, height = top ?? (width < 600 ? 844 : 800), deviceScaleFactor = width < 600 ? 2 : 1, mobile = false }));
+            // Things that appear while scrolling would be missing from the picture; a page that asks for less motion shows them at once.
+            await core.CallDevToolsProtocolMethodAsync("Emulation.setEmulatedMedia", """{"features":[{"name":"prefers-reduced-motion","value":"reduce"}]}""");
+            await ShowAsync(composition, templates);
+            await loaded.Task.WaitAsync(TimeSpan.FromSeconds(30));
+            const string settle = """
+                (async () => {
+                  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+                  for (const image of document.images) image.loading = 'eager';
+                  for (let y = 0; y < document.documentElement.scrollHeight && y < 30000; y += innerHeight) { scrollTo({ top: y, behavior: 'instant' }); await wait(30); }
+                  scrollTo({ top: 0, behavior: 'instant' });
+                  await Promise.race([Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]), wait(8000)]);
+                  await wait(250);
+                  return Math.min(16000, Math.max(document.documentElement.scrollHeight, 1));
+                })()
+                """;
+            using var size = JsonDocument.Parse(await core.CallDevToolsProtocolMethodAsync("Runtime.evaluate", JsonSerializer.Serialize(new { expression = settle, awaitPromise = true, returnByValue = true })).WaitAsync(TimeSpan.FromSeconds(45)));
+            var height = top ?? size.RootElement.GetProperty("result").GetProperty("value").GetDouble();
+            using var shot = JsonDocument.Parse(await core.CallDevToolsProtocolMethodAsync("Page.captureScreenshot",
+                JsonSerializer.Serialize(new { format = "png", captureBeyondViewport = true, clip = new { x = 0, y = 0, width, height, scale } })).WaitAsync(TimeSpan.FromSeconds(30)));
+            return Convert.FromBase64String(shot.RootElement.GetProperty("data").GetString()!);
+        }
+        catch (Exception ex) when (ex is TimeoutException or KeyNotFoundException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            throw new ForgeException("L'immagine della pagina non è riuscita. Riprova.", ex);
+        }
+        finally
+        {
+            core.NavigationCompleted -= Completed;
+        }
+    }
+
     public void ShowMessage(string text)
     {
         _turn++;

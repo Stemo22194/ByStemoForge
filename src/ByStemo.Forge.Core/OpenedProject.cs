@@ -45,7 +45,7 @@ public class OpenedProject
         }
     }
 
-    private static ProjectRecord Read(string folder)
+    internal static ProjectRecord Read(string folder)
     {
         var file = Path.Combine(folder, ProjectRecord.FileName);
         if (!File.Exists(file))

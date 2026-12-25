@@ -56,13 +56,22 @@ public class Settings
     public bool Dark { get; set; }
     public string Library { get; set; } = Path.Combine(AppPaths.Documents, "ByStemo Forge", "Modelli");
     public string Projects { get; set; } = Path.Combine(AppPaths.Documents, "ByStemo Forge", "Progetti");
+    public string Exports { get; set; } = Path.Combine(AppPaths.Documents, "ByStemo Forge", "Esportazioni");
+    /// <summary>The home page shows cards with a picture instead of lines.</summary>
+    public bool Cards { get; set; }
+    public List<Core.RecentProject> Recent { get; set; } = new();
     public double Width { get; set; } = 1360;
     public double Height { get; set; } = 860;
     public bool Maximized { get; set; }
 
     private static string FilePath => Path.Combine(AppPaths.Data, "impostazioni.json");
 
-    public static Settings Load() => Storage.Read<Settings>(FilePath) ?? new();
+    public static Settings Load()
+    {
+        var settings = Storage.Read<Settings>(FilePath) ?? new();
+        settings.Recent ??= new();
+        return settings;
+    }
     public void Save() => Storage.Write(FilePath, this);
 }
 
@@ -77,6 +86,8 @@ public class Draft
     public SourceEdits Edits { get; set; } = new();
     /// <summary>Features of the consultation that no template covers.</summary>
     public List<string> ToDo { get; set; } = new();
+    /// <summary>Where the project was created. Empty again as soon as something changes: from then on it is another one.</summary>
+    public string? Created { get; set; }
     /// <summary>What is being added to an opened project: it lives in that project, not here.</summary>
     [System.Text.Json.Serialization.JsonIgnore] public bool Temporary { get; init; }
 

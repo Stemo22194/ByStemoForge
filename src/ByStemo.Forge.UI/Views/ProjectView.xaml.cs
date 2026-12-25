@@ -481,32 +481,39 @@ public partial class ProjectView : UserControl
         if (window.ShowDialog() == true) OpenProject(window.Folder!);
     }
 
-    public void OpenProject(string folder)
+    /// <returns>False when it stays closed: the user changed their mind, or it cannot be read.</returns>
+    public bool OpenProject(string folder)
     {
-        if (!CanLeave()) return;
+        if (!CanLeave()) return false;
         try
         {
             Switch(() => Workspace.OpenProject(folder));
+            return true;
         }
         catch (ForgeException ex)
         {
             Log.Write("Progetto non aperto", ex);
             Show();
             MessageBox.Show(Window.GetWindow(this)!, ex.Message, "Apri progetto", MessageBoxButton.OK, MessageBoxImage.Information);
+            return false;
         }
     }
 
     public void CloseProject() => Switch(Workspace.CloseProject);
+    public void StartNew() => Switch(Workspace.StartNew);
 
     private void OpenProject_Click(object sender, RoutedEventArgs e) => OpenProject();
     private void OpenedFolder_Click(object sender, RoutedEventArgs e) { if (Workspace.Opened is { } p) Ui.OpenFolder(p.Folder); }
     private void CloseProject_Click(object sender, RoutedEventArgs e) { if (CanLeave()) CloseProject(); }
 
-    private void FromScope_Click(object sender, RoutedEventArgs e)
+    private void FromScope_Click(object sender, RoutedEventArgs e) => FromScope();
+
+    public bool FromScope()
     {
         var window = new Windows.ScopeWindow { Owner = Window.GetWindow(this) };
-        if (window.ShowDialog() != true || !CanLeave()) return;
+        if (window.ShowDialog() != true || !CanLeave()) return false;
         Switch(() => Workspace.StartFrom(window.Chosen!, window.Base!, window.Modules));
+        return true;
     }
 
     private void Panel_Click(object sender, RoutedEventArgs e) => ShowPanel();

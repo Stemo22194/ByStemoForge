@@ -54,10 +54,8 @@ public partial class CreateWindow : Window
         }
         // The next project starts from the same place.
         if (Path.GetDirectoryName(_created) is { } parent && parent != Workspace.Settings.Projects)
-        {
-            Workspace.Settings.Projects = parent;
-            Workspace.Settings.Save();
-        }
+            Workspace.UseProjects(parent);
+        Workspace.MarkCreated(_created);
         Title = "Progetto creato";
         PathText.Text = _created;
         var steps = Composer.Compose(Workspace.Base!, Workspace.Modules, Workspace.Draft.Values, edits: Workspace.Draft.Edits).Steps.Concat(Workspace.ExtraSteps).Where(s => !Workspace.Draft.Done.Contains(s.Text)).ToList();

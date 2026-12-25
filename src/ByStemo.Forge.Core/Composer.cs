@@ -6,6 +6,9 @@ namespace ByStemo.Forge.Core;
 
 public record OutputFile(string Path, byte[] Content);
 
+/// <param name="Target">The file that received the part, or null when the base has no place for it.</param>
+public record ModulePart(string Template, string Joint, string File, string? Target, string Text);
+
 public class Composition
 {
     public List<OutputFile> Files { get; } = new();
@@ -15,6 +18,10 @@ public class Composition
     public string? Page { get; set; }
     /// <summary>Files of the base that received a part of a module.</summary>
     public HashSet<string> Touched { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>The template each file comes from.</summary>
+    public Dictionary<string, string> Owners { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>What each module put into the base, already filled in. Empty for the preview.</summary>
+    public List<ModulePart> Parts { get; } = new();
     /// <summary>The images chosen, with their place in the project.</summary>
     public Dictionary<string, List<Picture>> Pictures { get; } = new();
 }
@@ -98,6 +105,7 @@ public static class Composer
                 if (ForgeFiles.ReadText(bytes) is { } text)
                     texts[target] = (edits?.Find(source.Id, Template.FilesFolder + "/" + file.Replace('\\', '/')) ?? text.Text, text);
                 else binaries[target] = bytes;
+                result.Owners[target] = source.Id;
             }
         }
         Collect(template);
@@ -119,6 +127,8 @@ public static class Composer
                 var target = result.Page != null && HasJoint(texts[result.Page].Text, joint)
                     ? result.Page
                     : own.Where(f => HasJoint(texts[f].Text, joint)).OrderBy(Rank).FirstOrDefault();
+                if (!preview)
+                    result.Parts.Add(new(module.Id, joint, file.Replace('\\', '/'), target, Placeholders.Fill(Placeholders.Repeat(code, pictures), target ?? "index.html", values, pictures: pictures)));
                 if (target == null)
                 {
                     var saved = Path.Combine(ByHandFolder, module.Id, Path.GetFileName(file));
@@ -209,6 +219,11 @@ public static class Composer
     // A comment of any language: "<!-- forge:sezioni -->", "// forge:rotte", "# forge:voci"...
     private static Regex Joint(string name) => new($@"<!--[ \t]*forge:{Regex.Escape(name)}[ \t]*-->|\{{?/\*[ \t]*forge:{Regex.Escape(name)}[ \t]*\*/\}}?|(?://|#|--)[ \t]*forge:{Regex.Escape(name)}(?=[ \t]*\r?$)", RegexOptions.Multiline);
 
+    /// <summary>The page without the comments that receive the modules; a comment alone on its line takes the line away.</summary>
+    public static string WithoutJoints(string text)
+        => Regex.Replace(Regex.Replace(text, @"^[ \t]*(?:<!--[ \t]*forge:[a-z0-9-]+[ \t]*-->|\{?/\*[ \t]*forge:[a-z0-9-]+[ \t]*\*/\}?|(?://|#|--)[ \t]*forge:[a-z0-9-]+)[ \t]*(?:\r?\n|\z)", "", RegexOptions.Multiline),
+            @"<!--[ \t]*forge:[a-z0-9-]+[ \t]*-->", "");
+
     public static bool HasJoint(string text, string name) => Joint(name).IsMatch(text);
 
     /// <summary>Adds a part above the comment, which stays in place for the next one.</summary>
@@ -259,22 +274,8 @@ public static class ProjectWriter
             if (field.Problem(data.GetValueOrDefault(field.Key)) is { } problem)
                 throw new ForgeException($"{field.Label}: {problem}");
 
-        string target;
-        try
-        {
-            if (!Path.IsPathFullyQualified(destination.Trim())) throw new ArgumentException("relative");
-            target = Path.GetFullPath(destination.Trim()).TrimEnd('\\', '/');
-        }
-        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
-        {
-            throw new ForgeException("La cartella di destinazione non è valida. Scrivi un percorso completo, come C:\\Progetti\\nome.", ex);
-        }
-        if (Path.GetDirectoryName(target) is not { } parent)
-            throw new ForgeException("Scegli una cartella, non un intero disco.");
-        if (File.Exists(target))
-            throw new ForgeException("Esiste già un file con questo nome.");
-        if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
-            throw new ForgeException("La cartella contiene già qualcosa. Scegline un'altra: Forge non sovrascrive.");
+        // Before composing: a wrong folder is the first thing to know.
+        ForgeFiles.NewFolder(destination);
 
         var composition = Composer.Compose(template, modules, data, edits: edits);
         composition.Steps.AddRange((extraSteps ?? Array.Empty<ManualStep>()).Select(s => new ManualStep(s.Template, s.Text)));
@@ -292,32 +293,9 @@ public static class ProjectWriter
             Steps = composition.Steps
         };
 
-        var draft = Path.Combine(parent, $".{Path.GetFileName(target)}.forge-{Guid.NewGuid().ToString("N")[..8]}");
-        try
-        {
-            Directory.CreateDirectory(draft);
-            foreach (var file in composition.Files)
-            {
-                var path = ForgeFiles.Inside(draft, file.Path);
-                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-                File.WriteAllBytes(path, file.Content);
-            }
-            File.WriteAllText(Path.Combine(draft, ProjectRecord.FileName), JsonSerializer.Serialize(record, Template.Json));
-            if (composition.Steps.Count > 0)
-                File.WriteAllText(Path.Combine(draft, ProjectRecord.StepsName), ProjectRecord.StepsPage(composition.Steps));
-            if (Directory.Exists(target))
-                Directory.Delete(target); // Empty, checked above: a file added meanwhile makes this fail.
-            Directory.Move(draft, target);
-            return target;
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            throw new ForgeException("Non è stato possibile scrivere nella cartella scelta. Controlla lo spazio e i permessi, o scegline un'altra.", ex);
-        }
-        finally
-        {
-            try { if (Directory.Exists(draft)) Directory.Delete(draft, recursive: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        }
+        var files = composition.Files.Append(new(ProjectRecord.FileName, JsonSerializer.SerializeToUtf8Bytes(record, Template.Json))).ToList();
+        if (composition.Steps.Count > 0)
+            files.Add(new(ProjectRecord.StepsName, System.Text.Encoding.UTF8.GetBytes(ProjectRecord.StepsPage(composition.Steps))));
+        return ForgeFiles.CreateFolder(destination, files);
     }
 }

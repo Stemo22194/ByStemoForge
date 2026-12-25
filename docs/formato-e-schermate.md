@@ -152,7 +152,11 @@ Forge è uno **strumento da studio**: pannelli affiancati, molte informazioni a 
 
 Il logo di Forge è un'incudine su fondo rame, sempre uguale qualunque sia la palette scelta. Dal design system restano Manrope, Inter e le tre palette. Ogni palette ha una versione chiara e una scura.
 
-### Le tre schermate
+### Le schermate
+
+La **Home** è la prima: elenca i progetti recenti con modello, cose da fare e ultima data. Unisce quelli della cartella dei progetti e quelli aperti altrove. Un progetto spostato o illeggibile resta nell'elenco e lo dice. Togliere una voce non tocca i file. La vista "Card" mostra l'inizio della pagina di ogni progetto: le miniature si creano una alla volta, stanno tra i file temporanei di Forge e si rifanno quando i file del progetto cambiano. Accanto c'è il progetto in preparazione, se la sua cartella non è ancora stata creata.
+
+Poi le tre sezioni di lavoro:
 
 1. **Modelli.** Filtri a sinistra, tabella ordinabile al centro, dettagli e anteprima a destra. Le date di verifica più vecchie di sei mesi sono evidenziate.
 2. **Progetto.** A sinistra la base, la struttura della pagina e i moduli da aggiungere, con ricerca. Al centro l'anteprima per computer, tablet e telefono. A destra i dati del cliente e le cose da fare a mano. In basso una barra riassume lo stato e porta al primo dato mancante.
@@ -196,6 +200,20 @@ Si apre da "Crea un modello" e da "Modifica il codice". A sinistra i file, al ce
 - Le spunte messe a mano in `DA-FARE.md` valgono, e le note aggiunte nel file restano.
 - Prima di scrivere, Forge mostra i file che cambieranno e ne conserva una copia. Un file che esiste già non viene sovrascritto, e un errore a metà rimette tutto com'era.
 
+### L'esportazione
+
+"Esporta" sta accanto a "Crea progetto" e prende ciò che si vede sulla pagina. Vale anche per un progetto riaperto, con i moduli che si stanno aggiungendo.
+
+- **Sito:** mancano `forge.json`, `DA-FARE.md`, la cartella `da-inserire`, i file con chiavi segrete e i commenti dei punti di innesto. Serve che i dati obbligatori ci siano; quelli facoltativi vuoti vengono elencati.
+- **File unico:** stili, script, font e immagini entrano nella pagina. Ciò che la pagina non richiama direttamente, come altre pagine, resta fuori e viene elencato.
+- **Blocco:** il codice dei moduli con i dati, i suoi file, `variabili.css` con ciò che prende dalla base, `prova.html` per vederlo e `LEGGIMI.txt`.
+- **Immagine:** la pagina intera, larga 1280 punti o come un telefono. Blocco e immagine usano gli esempi dove manca un dato, e la finestra dice quali prima di salvare.
+- Un file già presente si sostituisce solo dopo la conferma. Una cartella non viene mai sovrascritta.
+
+### Gli archivi di modelli
+
+Un archivio ZIP contiene una cartella per modello. All'importazione Forge confronta ogni modello con la libreria: quelli identici non si toccano, per quelli diversi si sceglie se tenere il proprio, sostituirlo (il vecchio va nel Cestino) o tenere entrambi. Un archivio che tenta di scrivere fuori dalla libreria viene rifiutato.
+
 ### Una consulenza di Scope
 
 "Da Scope" legge l'archivio di ByStemo Scope in sola lettura.
@@ -217,6 +235,8 @@ L'anteprima mostra la pagina vera, quindi serve WebView2, il componente di Windo
 - Salvando un modello vengono esclusi `.git`, `node_modules`, file `.env`, chiavi e cartelle di compilazione.
 
 ## Stato
+
+**Versione 1.0.0, in prova:** Home con i progetti recenti, esportazione, archivi di modelli, logo proprio, guida breve.
 
 **Versione 0.4.0:** modelli creati da zero dentro Forge, editor con file, parti variabili e anteprima.
 

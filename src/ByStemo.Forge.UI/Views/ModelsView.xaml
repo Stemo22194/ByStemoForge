@@ -8,6 +8,8 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Bottom" Margin="18,0,10,12">
                     <Button Style="{StaticResource LinkButton}" Content="Crea un modello" Click="Create_Click"/>
+                    <Button Style="{StaticResource LinkButton}" Content="Importa modelli" ToolTip="Aggiunge i modelli di un archivio esportato da Forge" Click="Import_Click"/>
+                    <Button x:Name="ExportButton" Style="{StaticResource LinkButton}" Content="Esporta modelli" ToolTip="Mette i modelli in un archivio, per riserva o per un altro computer" Click="Export_Click"/>
                     <Button Style="{StaticResource LinkButton}" Content="Apri la libreria" Click="OpenLibrary_Click"/>
                     <Button Style="{StaticResource LinkButton}" Content="Aggiorna" ToolTip="Rilegge i modelli dalla cartella" Click="Refresh_Click"/>
                 </StackPanel>

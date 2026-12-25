@@ -4,7 +4,7 @@ using ByStemo.Forge.Core;
 
 namespace ByStemo.Forge.UI;
 
-/// <summary>What the three sections share: the library and the project being composed.</summary>
+/// <summary>What the sections share: the library and the project being composed.</summary>
 public static class Workspace
 {
     public static Settings Settings { get; private set; } = new();
@@ -57,6 +57,7 @@ public static class Workspace
     public static void SetBase(string id)
     {
         if (Opened != null || Draft.Base == id || Find(id)?.IsBase != true) return;
+        Draft.Created = null;
         Draft.Base = id;
         Commit();
     }
@@ -78,6 +79,7 @@ public static class Workspace
             }
         }
         Draft.Modules.Insert(position, id);
+        Draft.Created = null;
         Commit();
         return true;
     }
@@ -101,6 +103,42 @@ public static class Workspace
             Temporary = true, Values = new(project.Record.Values),
             Done = project.Record.Steps.Where(s => s.Done).Select(s => s.Text).ToHashSet()
         };
+        Remember(project.Folder);
+        Commit();
+    }
+
+    private static void Remember(string folder)
+    {
+        RecentProjects.Remember(Settings.Recent, folder, DateTime.Now);
+        Settings.Save();
+    }
+
+    /// <summary>Changes the usual folder. What was found in the old one is remembered, or it would vanish from the home page.</summary>
+    public static void UseProjects(string folder)
+    {
+        if (RecentProjects.Same(folder, Settings.Projects)) return;
+        RecentProjects.Adopt(Settings.Recent, Settings.Projects);
+        Settings.Projects = folder;
+        Settings.Save();
+    }
+
+    /// <summary>The project being composed now has its folder.</summary>
+    public static void MarkCreated(string folder)
+    {
+        Draft.Created = folder;
+        Draft.Save();
+        Remember(folder);
+    }
+
+    /// <summary>Whether a new project, open or waiting, still has to be created.</summary>
+    public static bool HasPending => (HasNewProject || (_parked ?? Draft).Modules.Count > 0) && (_parked ?? Draft).Created == null;
+    public static string PendingName => (_parked ?? Draft).Values.GetValueOrDefault("NOME_CLIENTE")?.Trim() is { Length: > 0 } name ? name : "Progetto senza nome";
+
+    /// <summary>An empty project on the same base.</summary>
+    public static void StartNew()
+    {
+        CloseProject();
+        Draft = new Draft { Base = Draft.Base };
         Commit();
     }
 
@@ -139,7 +177,9 @@ public static class Workspace
 
     public static void Remove(string id)
     {
-        if (Draft.Modules.Remove(id)) Commit();
+        if (!Draft.Modules.Remove(id)) return;
+        Draft.Created = null;
+        Commit();
     }
 
     /// <summary>Starts from a template chosen in the library.</summary>
@@ -155,6 +195,7 @@ public static class Workspace
             if (Base?.FitsWith(template) == true && !Draft.Modules.Contains(template.Id))
                 Draft.Modules.Add(template.Id);
         }
+        Draft.Created = null;
         Commit();
         return true;
     }
@@ -164,6 +205,7 @@ public static class Workspace
 
     public static void SetValue(string key, string value)
     {
+        if ((Draft.Values.GetValueOrDefault(key) ?? string.Empty) != value) Draft.Created = null;
         Draft.Values[key] = value;
         DataChanged?.Invoke();
     }
@@ -175,6 +217,7 @@ public static class Workspace
     {
         if (Draft.Edits.Find(template, file) == text) return;
         Draft.Edits.Set(template, file, text);
+        Draft.Created = null;
         Draft.Save();
         CodeChanged?.Invoke();
     }
@@ -192,6 +235,7 @@ public static class Workspace
         Draft.Done.Clear();
         Draft.Edits.Clear();
         Draft.ToDo.Clear();
+        Draft.Created = null;
         Commit();
     }
 

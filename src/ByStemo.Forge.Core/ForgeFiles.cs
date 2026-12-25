@@ -38,6 +38,79 @@ public static class ForgeFiles
         return full;
     }
 
+    /// <summary>Checks a folder still to be created. Forge never writes over something that is already there.</summary>
+    public static string NewFolder(string destination)
+    {
+        string target;
+        try
+        {
+            if (!Path.IsPathFullyQualified(destination.Trim())) throw new ArgumentException("relative");
+            target = Path.GetFullPath(destination.Trim()).TrimEnd('\\', '/');
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            throw new ForgeException("La cartella di destinazione non è valida. Scrivi un percorso completo, come C:\\Progetti\\nome.", ex);
+        }
+        if (Path.GetDirectoryName(target) == null)
+            throw new ForgeException("Scegli una cartella, non un intero disco.");
+        if (File.Exists(target))
+            throw new ForgeException("Esiste già un file con questo nome.");
+        if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
+            throw new ForgeException("La cartella contiene già qualcosa. Scegline un'altra: Forge non sovrascrive.");
+        return target;
+    }
+
+    /// <summary>Creates a folder in one move: a failure leaves nothing behind.</summary>
+    public static string CreateFolder(string destination, IEnumerable<OutputFile> files)
+    {
+        var target = NewFolder(destination);
+        var draft = Path.Combine(Path.GetDirectoryName(target)!, $".{Path.GetFileName(target)}.forge-{Guid.NewGuid().ToString("N")[..8]}");
+        try
+        {
+            Directory.CreateDirectory(draft);
+            foreach (var file in files)
+            {
+                var path = Inside(draft, file.Path);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, file.Content);
+            }
+            if (Directory.Exists(target))
+                Directory.Delete(target); // Empty, checked above: a file added meanwhile makes this fail.
+            Directory.Move(draft, target);
+            return target;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ForgeException("Non è stato possibile scrivere nella cartella scelta. Controlla lo spazio e i permessi, o scegline un'altra.", ex);
+        }
+        finally
+        {
+            try { if (Directory.Exists(draft)) Directory.Delete(draft, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
+    /// <summary>Writes a single file whole or not at all; the user has already agreed to replace it.</summary>
+    public static void Replace(string path, Action<Stream> write)
+    {
+        var draft = path + $".{Guid.NewGuid().ToString("N")[..8]}.tmp";
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            using (var stream = File.Create(draft)) write(stream);
+            File.Move(draft, path, overwrite: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ForgeException("Non è stato possibile scrivere il file. Forse è aperto in un altro programma, o la cartella è protetta.", ex);
+        }
+        finally
+        {
+            try { File.Delete(draft); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+
     /// <summary>Decodes a text file, or returns null when it is not text.</summary>
     public static TextContent? ReadText(byte[] bytes)
     {

@@ -1,0 +1,135 @@
+<UserControl x:Class="ByStemo.Forge.UI.Views.HomeView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ByStemo.Forge.UI">
+    <UserControl.Resources>
+        <!-- A project: one click opens it -->
+        <Style x:Key="ProjectButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="56"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Body" Background="Transparent" Padding="24,0,8,0">
+                            <Grid>
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="170"/><ColumnDefinition Width="130"/><ColumnDefinition Width="120"/></Grid.ColumnDefinitions>
+                                <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding Folder}" ToolTip="{Binding Folder}" Style="{StaticResource Muted}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0"/>
+                                </StackPanel>
+                                <TextBlock Grid.Column="1" Text="{Binding Base}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBlock Grid.Column="2" Text="{Binding Note}" VerticalAlignment="Center">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}"><Style.Triggers><DataTrigger Binding="{Binding IsReady}" Value="False"><Setter Property="Foreground" Value="{DynamicResource color-warning}"/></DataTrigger></Style.Triggers></Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                                <TextBlock Grid.Column="3" Text="{Binding Date}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource color-selected}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <!-- The same project as a card: the first part of its page, then its name -->
+        <Style x:Key="CardButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Height" Value="207"/>
+            <Setter Property="FontWeight" Value="Normal"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Body" Background="Transparent" BorderBrush="{DynamicResource color-border}" BorderThickness="1">
+                            <DockPanel>
+                                <Border DockPanel.Dock="Top" Height="149" Background="{DynamicResource color-canvas}" BorderBrush="{DynamicResource color-border}" BorderThickness="0,0,0,1">
+                                    <Grid>
+                                        <TextBlock Text="{Binding PictureNote}" Style="{StaticResource Muted}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                        <Image Source="{Binding Picture}" Stretch="UniformToFill" RenderOptions.BitmapScalingMode="HighQuality"/>
+                                    </Grid>
+                                </Border>
+                                <StackPanel VerticalAlignment="Center" Margin="12,0,68,0">
+                                    <TextBlock Text="{Binding Name}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Text="{Binding CardNote}" FontSize="12" TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource Muted}"><Style.Triggers><DataTrigger Binding="{Binding IsReady}" Value="False"><Setter Property="Foreground" Value="{DynamicResource color-warning}"/></DataTrigger></Style.Triggers></Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource color-hover}"/><Setter TargetName="Body" Property="BorderBrush" Value="{DynamicResource color-control-border}"/></Trigger>
+                            <Trigger Property="IsPressed" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource color-selected}"/></Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="236"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Side}" BorderThickness="0,0,1,0">
+            <StackPanel Margin="18,18,18,0">
+                <Button Style="{StaticResource PrimaryButton}" Content="Nuovo progetto" Click="New_Click"/>
+                <Button Content="Da Scope" Margin="0,8,0,0" ToolTip="Parte da una consulenza di ByStemo Scope" Click="Scope_Click"/>
+                <Button Content="Apri una cartella" Margin="0,8,0,0" ToolTip="Apre un progetto creato con Forge che non è nell'elenco (Ctrl+O)" Click="Browse_Click"/>
+                <StackPanel x:Name="DraftPanel" Margin="0,24,0,0">
+                    <TextBlock Text="In preparazione" Style="{StaticResource Muted}"/>
+                    <TextBlock x:Name="DraftName" Style="{StaticResource Strong}" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                    <TextBlock Text="La cartella non è ancora stata creata." Style="{StaticResource Muted}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,4"/>
+                    <Button Style="{StaticResource LinkButton}" Content="Riprendi" Click="Resume_Click"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+        <Grid Grid.Column="1" Background="{DynamicResource color-surface}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <DockPanel Margin="24,14,16,8">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <RadioButton x:Name="ListChoice" Style="{StaticResource Segment}" GroupName="HomeView" Content="Lista" Checked="View_Checked"/>
+                    <RadioButton x:Name="CardChoice" Style="{StaticResource Segment}" GroupName="HomeView" Content="Card" Margin="4,0,0,0" Checked="View_Checked"/>
+                </StackPanel>
+                <TextBlock Text="Progetti recenti" Style="{StaticResource Heading}" VerticalAlignment="Center"/>
+            </DockPanel>
+            <Border Grid.Row="1" Style="{StaticResource Bar}" BorderThickness="0,1,0,1" Padding="24,0,6,0">
+                <DockPanel>
+                    <ui:Icon Width="16" Height="16" Data="{StaticResource icon-search}" Foreground="{DynamicResource color-text-muted}"/>
+                    <TextBox x:Name="SearchBox" Style="{StaticResource BareBox}" ui:Ui.Placeholder="Cerca per nome, modello o cartella" AutomationProperties.Name="Cerca un progetto" TextChanged="Search_Changed"/>
+                </DockPanel>
+            </Border>
+            <ScrollViewer x:Name="ListScroll" Grid.Row="2">
+                <ItemsControl x:Name="List" Focusable="False" AutomationProperties.Name="Progetti recenti">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,0,0,1">
+                                <Border.Style><Style TargetType="Border"><Setter Property="Background" Value="Transparent"/><Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource color-hover}"/></Trigger></Style.Triggers></Style></Border.Style>
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,16,0" ui:Ui.Icon="{StaticResource icon-close}" ToolTip="Togli dall'elenco. I file restano dove sono." AutomationProperties.Name="{Binding HideLabel}" Click="Hide_Click"/>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0,0,4,0" ui:Ui.Icon="{StaticResource icon-folder}" ToolTip="Apri la cartella" AutomationProperties.Name="{Binding FolderLabel}" IsEnabled="{Binding IsFound}" Click="Folder_Click"/>
+                                    <Button Style="{StaticResource ProjectButton}" AutomationProperties.Name="{Binding OpenLabel}" Click="Open_Click"/>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <ScrollViewer x:Name="CardScroll" Grid.Row="2" Visibility="Collapsed">
+                <ItemsControl x:Name="Cards" Focusable="False" Margin="24,20,0,4" AutomationProperties.Name="Progetti recenti">
+                    <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Width="240" Margin="0,0,16,16">
+                                <Button Style="{StaticResource CardButton}" ToolTip="{Binding Folder}" AutomationProperties.Name="{Binding OpenLabel}" Click="Open_Click"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,6,14">
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-folder}" ToolTip="Apri la cartella" AutomationProperties.Name="{Binding FolderLabel}" IsEnabled="{Binding IsFound}" Click="Folder_Click"/>
+                                    <Button Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-close}" ToolTip="Togli dall'elenco. I file restano dove sono." AutomationProperties.Name="{Binding HideLabel}" Click="Hide_Click"/>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+            <TextBlock x:Name="EmptyText" Grid.Row="2" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="360" Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</UserControl>

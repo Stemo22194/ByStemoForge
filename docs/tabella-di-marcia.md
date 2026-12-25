@@ -8,7 +8,7 @@ Le versioni sono quelle pubbliche: la 0.1 è la prima caricata su GitHub. L'ordi
 | **0.2** | Progetti riaperti per aggiungere moduli, collegamento con Scope | Fatta |
 | **0.3** | Logo e foto del cliente | Fatta |
 | **0.4** | Creare un modello da zero dentro Forge | Fatta |
-| **1.0** | Esportazione e prima versione stabile | Da fare |
+| **1.0** | Esportazione e prima versione stabile | In prova |
 
 ## 0.4: creare un modello da zero
 
@@ -24,12 +24,13 @@ Le versioni sono quelle pubbliche: la 0.1 è la prima caricata su GitHub. L'ordi
 - Un singolo blocco con il suo codice, da usare fuori da Forge.
 - Uno o più modelli in un archivio, da copiare su un altro computer o tenere come riserva, e la loro importazione.
 - L'elenco delle cose da fare e l'immagine dell'anteprima, da mandare al cliente.
+- Una Home con i progetti recenti, da aprire con un clic.
 
 Prima di pubblicarla:
 
-- Nome definitivo.
-- Guida breve.
-- Prova completa su un cliente reale.
+- Nome definitivo: resta Forge.
+- Guida breve: fatta, in `docs/guida.md`.
+- Da fare: prova completa su un cliente reale.
 
 ## Da decidere
 

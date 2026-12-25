@@ -6,9 +6,12 @@ using System.Windows.Media;
 
 namespace ByStemo.Forge.UI;
 
+/// <summary>In the order of the tabs.</summary>
+public enum Section { Home, Models, Project, Extract }
+
 public partial class MainWindow : Window
 {
-    public int Section { get; private set; }
+    public Section Section { get; private set; }
 
     public MainWindow()
     {
@@ -31,22 +34,24 @@ public partial class MainWindow : Window
         Models.UseRequested += template =>
         {
             // A base starts a new project: the opened one is left first.
-            if (template.IsBase && Workspace.Opened != null)
-            {
-                if (!Project.CanLeave()) return;
-                Project.CloseProject();
-            }
+            if (template.IsBase && !LeaveOpened()) return;
             if (!Workspace.Use(template))
             {
                 MessageBox.Show(this, $"\"{template.Name}\" fa già parte del progetto aperto, o usa una tecnologia diversa.", "ByStemo Forge", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
-            Open(1);
+            Open(Section.Project);
             Project.SelectModule(template.IsBase ? null : template.Id);
         };
+        Home.Camera = Camera;
+        Home.OpenRequested += OpenProject;
+        Home.ResumeRequested += () => { if (LeaveOpened()) Open(Section.Project); };
+        Home.NewRequested += StartNew;
+        Home.ScopeRequested += () => { if (Project.FromScope()) Open(Section.Project); };
+        Home.StatusChanged += ShowState;
         Models.StatusChanged += ShowState;
         Extract.StatusChanged += ShowState;
-        Extract.Saved += template => { Workspace.Reload(); Open(0); Models.Select(template.Id); };
+        Extract.Saved += template => { Workspace.Reload(); Open(Section.Models); Models.Select(template.Id); };
         Models.CreateRequested += CreateTemplate;
         Extract.CreateRequested += CreateTemplate;
         Workspace.Changed += ShowState;
@@ -55,7 +60,33 @@ public partial class MainWindow : Window
         var away = DateTime.Now;
         Deactivated += (_, _) => away = DateTime.Now;
         Activated += (_, _) => { if (DateTime.Now - away > TimeSpan.FromSeconds(3)) Workspace.Reload(); };
-        ModelsTab.IsChecked = true;
+        HomeTab.IsChecked = true;
+    }
+
+    /// <summary>Goes back to the new project, if another is open. False means stay.</summary>
+    private bool LeaveOpened()
+    {
+        if (Workspace.Opened == null) return true;
+        if (!Project.CanLeave()) return false;
+        Project.CloseProject();
+        return true;
+    }
+
+    private void OpenProject(string folder)
+    {
+        // Already open: opening it again would lose what is being added.
+        var same = Workspace.Opened is { } opened && Core.RecentProjects.Same(opened.Folder, folder);
+        if (same || Project.OpenProject(folder)) Open(Section.Project);
+        else Home.Refresh();
+    }
+
+    private void StartNew()
+    {
+        if (!Project.CanLeave()) return;
+        if (Workspace.HasPending && MessageBox.Show(this, $"\"{Workspace.PendingName}\" è in preparazione e non è ancora stato creato. Abbandonarlo e ricominciare da capo?",
+            "ByStemo Forge", MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No) != MessageBoxResult.Yes) return;
+        Project.StartNew();
+        Open(Section.Project);
     }
 
     private void CreateTemplate()
@@ -63,7 +94,7 @@ public partial class MainWindow : Window
         var window = new Windows.NewTemplateWindow { Owner = this };
         if (window.ShowDialog() != true || window.Created is not { } editor) return;
         Workspace.Reload();
-        Open(0);
+        Open(Section.Models);
         Models.Select(editor.Template.Id);
         new Windows.TemplateWindow(editor) { Owner = this }.ShowDialog();
     }
@@ -78,24 +109,27 @@ public partial class MainWindow : Window
 
     private void Mode_Click(object sender, RoutedEventArgs e) => ApplySkin(Skin.Current.Id, !Skin.Dark);
 
-    public void Open(int section) => (section switch { 0 => ModelsTab, 1 => ProjectTab, _ => ExtractTab }).IsChecked = true;
+    public void Open(Section section) => (section switch { Section.Home => HomeTab, Section.Models => ModelsTab, Section.Project => ProjectTab, _ => ExtractTab }).IsChecked = true;
 
     private void Section_Checked(object sender, RoutedEventArgs e)
     {
-        Section = int.Parse((string)((RadioButton)sender).Tag);
-        Models.Visibility = Section == 0 ? Visibility.Visible : Visibility.Collapsed;
-        Project.Visibility = Section == 1 ? Visibility.Visible : Visibility.Collapsed;
-        Extract.Visibility = Section == 2 ? Visibility.Visible : Visibility.Collapsed;
+        Section = (Section)int.Parse((string)((RadioButton)sender).Tag);
+        Home.Visibility = Section == Section.Home ? Visibility.Visible : Visibility.Collapsed;
+        Models.Visibility = Section == Section.Models ? Visibility.Visible : Visibility.Collapsed;
+        Project.Visibility = Section == Section.Project ? Visibility.Visible : Visibility.Collapsed;
+        Extract.Visibility = Section == Section.Extract ? Visibility.Visible : Visibility.Collapsed;
         ShowState();
     }
 
     private void ShowState()
     {
-        ActionButton.Visibility = Section == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ActionButton.Content = Section == 2 ? "Salva modello" : Workspace.Opened != null ? "Aggiorna progetto" : "Crea progetto";
-        ActionButton.IsEnabled = Section == 2 ? Extract.HasProject : Workspace.Opened != null ? Workspace.HasChanges : Workspace.Base != null;
+        ActionButton.Visibility = Section is Section.Home or Section.Models ? Visibility.Collapsed : Visibility.Visible;
+        ExportButton.Visibility = Section == Section.Project ? Visibility.Visible : Visibility.Collapsed;
+        ExportButton.IsEnabled = Workspace.Base != null;
+        ActionButton.Content = Section == Section.Extract ? "Salva modello" : Workspace.Opened != null ? "Aggiorna progetto" : "Crea progetto";
+        ActionButton.IsEnabled = Section == Section.Extract ? Extract.HasProject : Workspace.Opened != null ? Workspace.HasChanges : Workspace.Base != null;
         var name = Workspace.Draft.Values.GetValueOrDefault("NOME_CLIENTE")?.Trim();
-        TitleText.Text = Section switch { 1 => string.IsNullOrEmpty(name) ? "Progetto senza nome" : name, 2 => Extract.ProjectName, _ => string.Empty };
+        TitleText.Text = Section switch { Section.Project => string.IsNullOrEmpty(name) ? "Progetto senza nome" : name, Section.Extract => Extract.ProjectName, _ => string.Empty };
 
         StatusPanel.Children.Clear();
         void Say(string text)
@@ -106,7 +140,10 @@ public partial class MainWindow : Window
         }
         switch (Section)
         {
-            case 0:
+            case Section.Home:
+                Say(Home.Summary);
+                break;
+            case Section.Models:
                 Say(Models.Summary);
                 if (Workspace.Library.Problems.Count > 0)
                 {
@@ -114,19 +151,19 @@ public partial class MainWindow : Window
                     link.Click += (_, _) => MessageBox.Show(this, string.Join("\n\n", Workspace.Library.Problems), "Modelli da correggere", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
                 break;
-            case 1 when Workspace.Opened is { } opened:
+            case Section.Project when Workspace.Opened is { } opened:
                 Say(opened.Folder);
                 Say(Workspace.Modules.Count == 0 ? "Nessun modulo da aggiungere" : Ui.Count(Workspace.Modules.Count, "modulo da aggiungere", "moduli da aggiungere"));
                 if (Workspace.Missing.Count is > 0 and var left) Link(left == 1 ? "Un dato da completare" : $"{left} dati da completare").Click += (_, _) => Project.ShowFirstMissing();
                 break;
-            case 1 when Workspace.Base is { } b:
+            case Section.Project when Workspace.Base is { } b:
                 Say($"{b.Name}, {Ui.Count(Workspace.Modules.Count, "modulo", "moduli")}");
                 Say(Workspace.Chosen.Sum(t => t.FileCount) + " file");
                 var missing = Workspace.Missing.Count;
                 if (missing == 0) Say("Dati completi");
                 else Link(missing == 1 ? "Un dato da completare" : $"{missing} dati da completare").Click += (_, _) => Project.ShowFirstMissing();
                 break;
-            case 1:
+            case Section.Project:
                 Say("Nessuna base nella libreria");
                 break;
             default:
@@ -144,11 +181,22 @@ public partial class MainWindow : Window
 
     private void Action_Click(object sender, RoutedEventArgs e)
     {
-        if (Section == 2) { Extract.Save(); return; }
+        if (Section == Section.Extract) { Extract.Save(); return; }
         Project.CommitCode();
         if (Workspace.Missing.Count > 0) { Project.ShowFirstMissing(); return; }
         if (Workspace.Opened == null) new Windows.CreateWindow { Owner = this }.ShowDialog();
         else if (new Windows.UpdateWindow { Owner = this }.ShowDialog() == true) Project.OpenProject(Workspace.Opened.Folder);
+    }
+
+    private void Export_Click(object sender, RoutedEventArgs e) => Export();
+
+    private void Export()
+    {
+        if (Workspace.Base == null) return;
+        Project.CommitCode();
+        var window = new Windows.ExportWindow { Owner = this };
+        window.ShowDialog();
+        if (window.WantsData) Project.ShowFirstMissing();
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => new Windows.SettingsWindow { Owner = this }.ShowDialog();
@@ -156,10 +204,13 @@ public partial class MainWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
+        if (e.Key == Key.E && Section == Section.Project && Keyboard.Modifiers == (ModifierKeys.Control | ModifierKeys.Shift)) { Export(); e.Handled = true; }
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
-        if (e.Key is Key.D1 or Key.D2 or Key.D3) { Open(e.Key - Key.D1); e.Handled = true; }
-        else if (e.Key == Key.O && Section == 1) { Project.OpenProject(); e.Handled = true; }
-        else if (e.Key == Key.F && Section == 0) { Models.FocusSearch(); e.Handled = true; }
+        if (e.Key is >= Key.D1 and <= Key.D4) { Open((Section)(e.Key - Key.D1)); e.Handled = true; }
+        else if (e.Key == Key.O && Section == Section.Home) { Home.Browse(); e.Handled = true; }
+        else if (e.Key == Key.O && Section == Section.Project) { Project.OpenProject(); e.Handled = true; }
+        else if (e.Key == Key.F && Section == Section.Home) { Home.FocusSearch(); e.Handled = true; }
+        else if (e.Key == Key.F && Section == Section.Models) { Models.FocusSearch(); e.Handled = true; }
     }
 
     protected override void OnClosing(CancelEventArgs e)
@@ -173,6 +224,7 @@ public partial class MainWindow : Window
         settings.Maximized = WindowState == WindowState.Maximized;
         if (RestoreBounds is { IsEmpty: false } bounds) (settings.Width, settings.Height) = (bounds.Width, bounds.Height);
         settings.Save();
+        Camera.Close();
         Models.Preview.Close();
         Project.Preview.Close();
     }

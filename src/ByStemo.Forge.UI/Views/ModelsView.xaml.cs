@@ -179,6 +179,32 @@ public partial class ModelsView : UserControl
 
     private void Create_Click(object sender, RoutedEventArgs e) => CreateRequested?.Invoke();
 
+    private void Export_Click(object sender, RoutedEventArgs e)
+    {
+        if (Workspace.Library.Templates.Count > 0) new Windows.ExportTemplatesWindow { Owner = Window.GetWindow(this) }.ShowDialog();
+    }
+
+    private void Import_Click(object sender, RoutedEventArgs e)
+    {
+        var owner = Window.GetWindow(this)!;
+        var dialog = new Microsoft.Win32.OpenFileDialog { Title = "Scegli l'archivio dei modelli", Filter = "Archivio ZIP|*.zip" };
+        if (dialog.ShowDialog(owner) != true) return;
+        try
+        {
+            using var archive = TemplateArchive.Open(dialog.FileName, Workspace.Settings.Library);
+            var window = new Windows.ImportWindow(archive) { Owner = owner };
+            window.ShowDialog();
+            if (window.Imported.Count == 0) return;
+            Workspace.Reload();
+            Select(window.Imported[0]);
+        }
+        catch (ForgeException ex)
+        {
+            Log.Write("Modelli non importati", ex);
+            MessageBox.Show(owner, ex.Message, "Importa modelli", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
     private void OpenLibrary_Click(object sender, RoutedEventArgs e)
     {
         Directory.CreateDirectory(Workspace.Settings.Library);

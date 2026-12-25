@@ -34,7 +34,7 @@ public partial class SettingsWindow : Window
         try
         {
             Workspace.UseLibrary(library);
-            Workspace.Settings.Projects = projects;
+            Workspace.UseProjects(projects);
             Workspace.Settings.Save();
             DialogResult = true;
         }

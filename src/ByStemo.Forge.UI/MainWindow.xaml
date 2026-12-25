@@ -2,6 +2,7 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:ui="clr-namespace:ByStemo.Forge.UI"
+        xmlns:p="clr-namespace:ByStemo.Forge.UI.Preview"
         xmlns:views="clr-namespace:ByStemo.Forge.UI.Views"
         Title="ByStemo Forge" Icon="/ByStemo.Forge;component/Resources/AppIcon.ico" MinWidth="1060" MinHeight="620" WindowStartupLocation="CenterScreen" Style="{StaticResource AppWindow}">
     <Grid>
@@ -13,22 +14,27 @@
                 <StackPanel Orientation="Horizontal">
                     <Image Source="{StaticResource app-mark}" Width="24" Height="24" Margin="4,0,9,0"/>
                     <TextBlock Text="Forge" FontFamily="{StaticResource font-display}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,16,0"/>
-                    <RadioButton x:Name="ModelsTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Modelli" Tag="0" Checked="Section_Checked"/>
-                    <RadioButton x:Name="ProjectTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Progetto" Tag="1" Checked="Section_Checked"/>
-                    <RadioButton x:Name="ExtractTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Nuovo modello" Tag="2" Checked="Section_Checked"/>
+                    <RadioButton x:Name="HomeTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Home" Tag="0" Checked="Section_Checked"/>
+                    <RadioButton x:Name="ModelsTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Modelli" Tag="1" Checked="Section_Checked"/>
+                    <RadioButton x:Name="ProjectTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Progetto" Tag="2" Checked="Section_Checked"/>
+                    <RadioButton x:Name="ExtractTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Nuovo modello" Tag="3" Checked="Section_Checked"/>
                 </StackPanel>
                 <TextBlock x:Name="TitleText" Grid.Column="1" Style="{StaticResource Strong}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                     <StackPanel x:Name="PalettePanel" Orientation="Horizontal" VerticalAlignment="Center"/>
                     <Button x:Name="ModeButton" Margin="10,0,0,0" Height="30" Click="Mode_Click"/>
                     <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" ui:Ui.Icon="{StaticResource icon-settings}" ToolTip="Impostazioni" AutomationProperties.Name="Impostazioni" Click="Settings_Click"/>
+                    <Button x:Name="ExportButton" Margin="10,0,0,0" Height="30" Content="Esporta" ToolTip="Sito pronto, file unico, blocco, immagine o elenco (Ctrl+Maiusc+E)" Click="Export_Click"/>
                     <Button x:Name="ActionButton" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Height="30" Click="Action_Click"/>
                 </StackPanel>
             </Grid>
         </Border>
 
         <Grid Grid.Row="1" Background="{DynamicResource color-panel}">
-            <views:ModelsView x:Name="Models"/>
+            <!-- Photographs the projects. It stays here because the browser does not draw inside a hidden page. -->
+            <p:PreviewHost x:Name="Camera" Width="1" Height="1" HorizontalAlignment="Right" VerticalAlignment="Bottom" Focusable="False" Visibility="Collapsed"/>
+            <views:HomeView x:Name="Home"/>
+            <views:ModelsView x:Name="Models" Visibility="Collapsed"/>
             <views:ProjectView x:Name="Project" Visibility="Collapsed"/>
             <views:ExtractView x:Name="Extract" Visibility="Collapsed"/>
         </Grid>
