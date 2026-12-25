@@ -67,6 +67,15 @@ public partial class ProjectView : UserControl
     {
         if (!IsLoaded) return;
         _loading = true;
+        var opened = Workspace.Opened;
+        OpenedPanel.Visibility = opened != null ? Visibility.Visible : Visibility.Collapsed;
+        BasePanel.Visibility = opened == null ? Visibility.Visible : Visibility.Collapsed;
+        if (opened != null)
+        {
+            OpenedName.Text = opened.Base.Name;
+            OpenedInfo.Text = $"Creato il {opened.Record.Created:dd/MM/yyyy}" + (opened.Record.Updated is { } on ? $", aggiornato il {on:dd/MM/yyyy}" : "");
+            OpenedInfo.ToolTip = opened.Folder;
+        }
         var bases = Workspace.Library.Templates.Where(t => t.IsBase).ToList();
         BaseBox.ItemsSource = bases;
         BaseBox.SelectedItem = Workspace.Base;
@@ -74,8 +83,10 @@ public partial class ProjectView : UserControl
         var modules = Workspace.Modules;
         if (_selected != null && modules.All(m => m.Id != _selected)) _selected = null;
         var rows = modules.Select((m, i) => new StructureRow { Id = m.Id, Name = m.Name, CanUp = i > 0, CanDown = i < modules.Count - 1 }).ToList();
-        rows.Insert(0, new() { Name = "Inizio della base" });
-        rows.Add(new() { Name = "Fine della base" });
+        rows.Insert(0, new() { Name = opened == null ? "Inizio della base" : "Pagina attuale" });
+        // The modules already in the page are part of it: they can be seen, not moved.
+        if (opened != null) rows.InsertRange(1, opened.Record.Modules.Select(m => new StructureRow { Name = Workspace.Find(m.Id)?.Name ?? m.Id }));
+        rows.Add(new() { Name = opened == null ? "Fine della base" : "Fine della pagina" });
         Tree.ItemsSource = rows;
         Tree.SelectedItem = rows.FirstOrDefault(r => r.Id != null && r.Id == _selected);
         _loading = false;
@@ -83,7 +94,7 @@ public partial class ProjectView : UserControl
 
         ShowModules();
         // Rebuilding the form would take the focus away from the field being written.
-        var shape = string.Join("|", Workspace.Fields.Select(f => $"{f.Key}:{f.Type}:{f.Required}:{f.Label}"));
+        var shape = opened?.Folder + (modules.Count > 0) + string.Join("|", Workspace.Fields.Select(f => $"{f.Key}:{f.Type}:{f.Required}:{f.Label}"));
         if (shape != _shape) { _shape = shape; ShowForm(); }
         ShowSteps();
         if (CodeToggle.IsChecked == true) OpenCode();
@@ -134,7 +145,8 @@ public partial class ProjectView : UserControl
             row.IsEdited = Workspace.Draft.Edits.ContainsKey(row.Id ?? (ReferenceEquals(row, Tree.Items[0]) ? Workspace.Draft.Base ?? "" : ""));
     }
 
-    private void OpenCode() => Code.OpenProject(Workspace.Chosen, _selected);
+    // The files of an opened project are edited with one's own tools: here only what is being added.
+    private void OpenCode() => Code.OpenProject(Workspace.Opened == null ? Workspace.Chosen : Workspace.Modules, _selected);
 
     private void CodeToggle_Click(object sender, RoutedEventArgs e) => ShowCode(CodeToggle.IsChecked == true);
 
@@ -299,10 +311,13 @@ public partial class ProjectView : UserControl
         var inside = TranslatePoint(point, Tree);
         if (inside.X < 0 || inside.Y < 0 || inside.X > Tree.ActualWidth || inside.Y > Tree.ActualHeight) return null;
         var rows = Tree.Items.OfType<StructureRow>().ToList();
-        for (var i = 1; i < rows.Count; i++)
+        var top = rows.TakeWhile(r => !r.IsModule).Count();
+        // Without modules every line is fixed, and the last one still marks the place.
+        if (top == rows.Count) top--;
+        for (var i = top; i < rows.Count; i++)
             if (Tree.ItemContainerGenerator.ContainerFromIndex(i) is ListBoxItem item && TranslatePoint(point, item).Y < item.ActualHeight / 2)
-                return new(i - 1, rows[i]);
-        return new(rows.Count - 2, rows[^1]);
+                return new(i - top, rows[i]);
+        return new(rows.Count - 1 - top, rows[^1]);
     }
 
     // ---- Data
@@ -322,7 +337,11 @@ public partial class ProjectView : UserControl
             border.SetResourceReference(Border.BorderBrushProperty, "color-border");
             DataPanel.Children.Add(border);
         }
-        if (_inputs.Count == 0) DataPanel.Children.Add(Ui.Label("Questa base non richiede dati.", "Muted", new Thickness(16, 14, 16, 0)));
+        var modules = Workspace.Modules.Count > 0;
+        if (Workspace.Opened != null)
+            DataPanel.Children.Add(Ui.Label(_inputs.Count == 0 ? modules ? "I moduli che aggiungi non richiedono dati." : "Aggiungi un modulo: qui compariranno i dati che gli servono."
+                : "Questi dati valgono per i moduli che aggiungi. Ciò che è già nella pagina non cambia.", "Muted", new Thickness(16, 14, 16, 0)));
+        else if (_inputs.Count == 0) DataPanel.Children.Add(Ui.Label("Questa base non richiede dati.", "Muted", new Thickness(16, 14, 16, 0)));
         ShowErrors();
     }
 
@@ -427,8 +446,59 @@ public partial class ProjectView : UserControl
     {
         _tried = false;
         _shape = string.Empty;
-        Code.Commit();
+        Code.Leave();
         Workspace.ClearData();
+    }
+
+    // ---- Created projects and consultations
+
+    /// <summary>Asks before losing what was being added to an opened project. False means stay.</summary>
+    public bool CanLeave()
+    {
+        Code.Commit();
+        return !Workspace.HasChanges || MessageBox.Show(Window.GetWindow(this)!, $"Le aggiunte a \"{Workspace.Opened!.Base.Name}\" non sono ancora nel progetto. Abbandonarle?",
+            "ByStemo Forge", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes;
+    }
+
+    private void Switch(Action change)
+    {
+        Code.Leave();
+        (_tried, _shape, _selected) = (false, string.Empty, null);
+        change();
+    }
+
+    public void OpenProject()
+    {
+        var window = new Windows.ProjectsWindow { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() == true) OpenProject(window.Folder!);
+    }
+
+    public void OpenProject(string folder)
+    {
+        if (!CanLeave()) return;
+        try
+        {
+            Switch(() => Workspace.OpenProject(folder));
+        }
+        catch (ForgeException ex)
+        {
+            Log.Write("Progetto non aperto", ex);
+            Show();
+            MessageBox.Show(Window.GetWindow(this)!, ex.Message, "Apri progetto", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+    }
+
+    public void CloseProject() => Switch(Workspace.CloseProject);
+
+    private void OpenProject_Click(object sender, RoutedEventArgs e) => OpenProject();
+    private void OpenedFolder_Click(object sender, RoutedEventArgs e) { if (Workspace.Opened is { } p) Ui.OpenFolder(p.Folder); }
+    private void CloseProject_Click(object sender, RoutedEventArgs e) { if (CanLeave()) CloseProject(); }
+
+    private void FromScope_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new Windows.ScopeWindow { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() != true || !CanLeave()) return;
+        Switch(() => Workspace.StartFrom(window.Chosen!, window.Base!, window.Modules));
     }
 
     private void Panel_Click(object sender, RoutedEventArgs e) => ShowPanel();
@@ -442,7 +512,7 @@ public partial class ProjectView : UserControl
     private void ShowSteps()
     {
         StepsPanel.Children.Clear();
-        var steps = Workspace.Chosen.SelectMany(t => t.Steps.Select(s => (Template: t.Name, Text: s))).ToList();
+        var steps = Workspace.Steps;
         void Count() => StepsTab.Content = $"Da fare ({steps.Count(s => !Workspace.Draft.Done.Contains(s.Text))})";
         foreach (var step in steps)
         {
@@ -454,7 +524,7 @@ public partial class ProjectView : UserControl
             box.Click += (_, _) => { Workspace.SetDone(step.Text, box.IsChecked == true); Count(); };
             StepsPanel.Children.Add(box);
         }
-        StepsPanel.Children.Add(Ui.Label(steps.Count == 0 ? "Niente da completare a mano." : "L'elenco viene copiato anche nel progetto, nel file DA-FARE.md.", "Muted"));
+        StepsPanel.Children.Add(Ui.Label(steps.Count == 0 ? "Niente da completare a mano." : Workspace.Opened != null ? "Le spunte arrivano in DA-FARE.md quando aggiorni il progetto." : "L'elenco viene copiato anche nel progetto, nel file DA-FARE.md.", "Muted"));
         Count();
     }
 

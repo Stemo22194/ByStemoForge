@@ -13,6 +13,8 @@ public class Composition
     public List<ManualStep> Steps { get; } = new();
     /// <summary>The page that receives the modules.</summary>
     public string? Page { get; set; }
+    /// <summary>Files of the base that received a part of a module.</summary>
+    public HashSet<string> Touched { get; } = new(StringComparer.OrdinalIgnoreCase);
 }
 
 public record ManualStep([property: JsonPropertyName("modello")] string Template, [property: JsonPropertyName("testo")] string Text)
@@ -80,9 +82,9 @@ public static class Composer
         void Collect(Template source)
         {
             if (!Directory.Exists(source.FilesPath)) return;
-            foreach (var file in ForgeFiles.List(source.FilesPath))
+            foreach (var file in source.IsProject ? Extractor.ListProject(source.Folder) : ForgeFiles.List(source.FilesPath))
             {
-                var target = Placeholders.FillPath(file, values);
+                var target = source.IsProject ? file : Placeholders.FillPath(file, values);
                 var bytes = File.ReadAllBytes(Path.Combine(source.FilesPath, file));
                 if (texts.ContainsKey(target) || binaries.ContainsKey(target))
                     throw new ForgeException($"\"{source.Name}\" contiene il file {target}, già presente nel progetto. Togli uno dei due modelli o rinomina il file.");
@@ -118,12 +120,14 @@ public static class Composer
                 if (preview && joint == SectionJoint)
                     content = $"<!--forge-inizio:{module.Id}-->{content}<!--forge-fine:{module.Id}-->";
                 texts[target] = (Insert(texts[target].Text, joint, content), texts[target].Source);
+                result.Touched.Add(target);
             }
         }
 
         foreach (var (path, (text, source)) in texts)
         {
-            var filled = Placeholders.Fill(text, path, values, preview, examples);
+            // In a project already created, a file without new parts stays exactly as it is.
+            var filled = template.IsProject && own.Contains(path) && !result.Touched.Contains(path) ? text : Placeholders.Fill(text, path, values, preview, examples);
             result.Files.Add(new(path, source.ToBytes(filled)));
         }
         foreach (var (path, bytes) in binaries)
@@ -164,18 +168,26 @@ public class ProjectRecord
 
     [JsonPropertyName("formato")] public int Format { get; set; } = 1;
     [JsonPropertyName("creato")] public DateTime Created { get; set; } = DateTime.Now;
+    [JsonPropertyName("aggiornato"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateTime? Updated { get; set; }
+    /// <summary>Missing in the projects made by the first version.</summary>
+    [JsonPropertyName("tecnologia"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Technology { get; set; }
     [JsonPropertyName("base")] public Used Base { get; set; } = null!;
     [JsonPropertyName("moduli")] public List<Used> Modules { get; set; } = new();
     [JsonPropertyName("valori")] public Dictionary<string, string> Values { get; set; } = new();
     /// <summary>Files whose code was changed for this project, as "id/file".</summary>
     [JsonPropertyName("modificati")] public List<string> Edited { get; set; } = new();
     [JsonPropertyName("passaggi")] public List<ManualStep> Steps { get; set; } = new();
+
+    internal static string StepLine(ManualStep s) => $"- [{(s.Done ? 'x' : ' ')}] {s.Text} ({s.Template})";
+    internal static string StepsPage(IEnumerable<ManualStep> steps) => "# Da completare a mano\n\n"
+        + string.Concat(steps.Select(s => StepLine(s) + "\n"))
+        + "\nQuesto file e forge.json servono a te: non pubblicarli insieme al sito.\n";
 }
 
 public static class ProjectWriter
 {
     /// <summary>Creates the project in one move: a failure leaves nothing behind, and nothing is overwritten.</summary>
-    public static string Create(string destination, Template template, IReadOnlyList<Template> modules, IReadOnlyDictionary<string, string> data, IReadOnlySet<string>? done = null, SourceEdits? edits = null)
+    public static string Create(string destination, Template template, IReadOnlyList<Template> modules, IReadOnlyDictionary<string, string> data, IReadOnlySet<string>? done = null, SourceEdits? edits = null, IReadOnlyList<ManualStep>? extraSteps = null)
     {
         foreach (var field in Composer.Fields(modules.Prepend(template)))
             if (field.Problem(data.GetValueOrDefault(field.Key)) is { } problem)
@@ -199,12 +211,14 @@ public static class ProjectWriter
             throw new ForgeException("La cartella contiene già qualcosa. Scegline un'altra: Forge non sovrascrive.");
 
         var composition = Composer.Compose(template, modules, data, edits: edits);
+        composition.Steps.AddRange((extraSteps ?? Array.Empty<ManualStep>()).Select(s => new ManualStep(s.Template, s.Text)));
         foreach (var step in composition.Steps)
             step.Done = done?.Contains(step.Text) == true;
         if (composition.Files.FirstOrDefault(f => f.Path.Equals(ProjectRecord.FileName, StringComparison.OrdinalIgnoreCase) || f.Path.Equals(ProjectRecord.StepsName, StringComparison.OrdinalIgnoreCase)) is { } reserved)
             throw new ForgeException($"Il modello contiene {reserved.Path}, un nome riservato a Forge.");
         var record = new ProjectRecord
         {
+            Technology = template.Technology,
             Base = new(template.Id, template.Version),
             Modules = modules.Select(m => new ProjectRecord.Used(m.Id, m.Version)).ToList(),
             Values = Composer.Fields(modules.Prepend(template)).ToDictionary(f => f.Key, f => f.Resolve(data.GetValueOrDefault(f.Key))),
@@ -224,9 +238,7 @@ public static class ProjectWriter
             }
             File.WriteAllText(Path.Combine(draft, ProjectRecord.FileName), JsonSerializer.Serialize(record, Template.Json));
             if (composition.Steps.Count > 0)
-                File.WriteAllText(Path.Combine(draft, ProjectRecord.StepsName), "# Da completare a mano\n\n"
-                    + string.Concat(composition.Steps.Select(s => $"- [{(s.Done ? 'x' : ' ')}] {s.Text} ({s.Template})\n"))
-                    + "\nQuesto file e forge.json servono a te: non pubblicarli insieme al sito.\n");
+                File.WriteAllText(Path.Combine(draft, ProjectRecord.StepsName), ProjectRecord.StepsPage(composition.Steps));
             if (Directory.Exists(target))
                 Directory.Delete(target); // Empty, checked above: a file added meanwhile makes this fail.
             Directory.Move(draft, target);

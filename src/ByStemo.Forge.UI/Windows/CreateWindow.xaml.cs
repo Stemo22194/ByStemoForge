@@ -42,7 +42,8 @@ public partial class CreateWindow : Window
             var values = new Dictionary<string, string>(Workspace.Draft.Values);
             var done = new HashSet<string>(Workspace.Draft.Done);
             var edits = Workspace.Draft.Edits.Copy();
-            _created = await Task.Run(() => ProjectWriter.Create(folder, template, modules, values, done, edits));
+            var extra = Workspace.ExtraSteps;
+            _created = await Task.Run(() => ProjectWriter.Create(folder, template, modules, values, done, edits, extra));
         }
         catch (Exception ex)
         {
@@ -59,7 +60,7 @@ public partial class CreateWindow : Window
         }
         Title = "Progetto creato";
         PathText.Text = _created;
-        var steps = Composer.Compose(Workspace.Base!, Workspace.Modules, Workspace.Draft.Values, edits: Workspace.Draft.Edits).Steps.Where(s => !Workspace.Draft.Done.Contains(s.Text)).ToList();
+        var steps = Composer.Compose(Workspace.Base!, Workspace.Modules, Workspace.Draft.Values, edits: Workspace.Draft.Edits).Steps.Concat(Workspace.ExtraSteps).Where(s => !Workspace.Draft.Done.Contains(s.Text)).ToList();
         StepsPanel.Children.Add(Ui.Label(steps.Count == 0 ? "Non resta niente da fare a mano." : "Da completare a mano", "Strong", new Thickness(0, 0, 0, 8)));
         for (var i = 0; i < steps.Count; i++)
             StepsPanel.Children.Add(Ui.Label($"{i + 1}. {steps[i].Text}", null, new Thickness(0, 0, 0, 6)));

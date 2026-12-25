@@ -187,6 +187,26 @@ public partial class ModelsView : UserControl
 
     private void EditCode_Click(object sender, RoutedEventArgs e) { if (Current is { } t) new Windows.CodeWindow(t) { Owner = Window.GetWindow(this) }.ShowDialog(); }
 
+    private void Scope_Click(object sender, RoutedEventArgs e)
+    {
+        if (Current is not { } template) return;
+        var window = new Windows.ScopeNamesWindow(template.Scope) { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() != true) return;
+        var before = template.Scope;
+        try
+        {
+            template.Scope = window.Names;
+            template.Save();
+            Workspace.Reload();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            template.Scope = before;
+            Log.Write("Collegamento a Scope non salvato", ex);
+            MessageBox.Show(Window.GetWindow(this)!, "Non è stato possibile aggiornare la scheda del modello.", "ByStemo Forge", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
     private void Verify_Click(object sender, RoutedEventArgs e)
     {
         if (Current is not { } template) return;

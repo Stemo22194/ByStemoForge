@@ -90,6 +90,9 @@
                                         <TextBox x:Name="TechnologyBox" MaxLength="30" AutomationProperties.Name="Tecnologia" ToolTip="Basi e moduli si combinano quando questa parola è uguale"/>
                                     </StackPanel>
                                 </Grid>
+                                <TextBlock Text="In Scope" Style="{StaticResource Muted}"/>
+                                <TextBlock x:Name="ScopeText" TextWrapping="Wrap" Margin="0,2,0,2"/>
+                                <Button Style="{StaticResource LinkButton}" Content="Scegli i servizi di Scope" ToolTip="Forge proporrà questo modello per le consulenze che li richiedono" Margin="0,0,0,10" Click="Scope_Click"/>
                                 <TextBlock x:Name="ModuleNote" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,0,0,12" Visibility="Collapsed" Text="Per inserirsi da solo nella pagina, un modulo HTML ha nella cartella principale i file sezione.html, stile.html e script.html. Il resto viene copiato nel progetto."/>
                             </StackPanel>
                         </Border>

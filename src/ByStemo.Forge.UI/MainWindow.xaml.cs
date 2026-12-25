@@ -28,7 +28,22 @@ public partial class MainWindow : Window
         }
         ModeButton.Content = Skin.Dark ? "Chiaro" : "Scuro";
 
-        Models.UseRequested += template => { Workspace.Use(template); Open(1); Project.SelectModule(template.IsBase ? null : template.Id); };
+        Models.UseRequested += template =>
+        {
+            // A base starts a new project: the opened one is left first.
+            if (template.IsBase && Workspace.Opened != null)
+            {
+                if (!Project.CanLeave()) return;
+                Project.CloseProject();
+            }
+            if (!Workspace.Use(template))
+            {
+                MessageBox.Show(this, $"\"{template.Name}\" fa già parte del progetto aperto, o usa una tecnologia diversa.", "ByStemo Forge", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            Open(1);
+            Project.SelectModule(template.IsBase ? null : template.Id);
+        };
         Models.StatusChanged += ShowState;
         Extract.StatusChanged += ShowState;
         Extract.Saved += template => { Workspace.Reload(); Open(0); Models.Select(template.Id); };
@@ -65,8 +80,8 @@ public partial class MainWindow : Window
     private void ShowState()
     {
         ActionButton.Visibility = Section == 0 ? Visibility.Collapsed : Visibility.Visible;
-        ActionButton.Content = Section == 1 ? "Crea progetto" : "Salva modello";
-        ActionButton.IsEnabled = Section == 1 ? Workspace.Base != null : Extract.HasProject;
+        ActionButton.Content = Section == 2 ? "Salva modello" : Workspace.Opened != null ? "Aggiorna progetto" : "Crea progetto";
+        ActionButton.IsEnabled = Section == 2 ? Extract.HasProject : Workspace.Opened != null ? Workspace.HasChanges : Workspace.Base != null;
         var name = Workspace.Draft.Values.GetValueOrDefault("NOME_CLIENTE")?.Trim();
         TitleText.Text = Section switch { 1 => string.IsNullOrEmpty(name) ? "Progetto senza nome" : name, 2 => Extract.ProjectName, _ => string.Empty };
 
@@ -86,6 +101,11 @@ public partial class MainWindow : Window
                     var link = Link(Workspace.Library.Problems.Count == 1 ? "Un modello non è leggibile" : $"{Workspace.Library.Problems.Count} modelli non sono leggibili");
                     link.Click += (_, _) => MessageBox.Show(this, string.Join("\n\n", Workspace.Library.Problems), "Modelli da correggere", MessageBoxButton.OK, MessageBoxImage.Information);
                 }
+                break;
+            case 1 when Workspace.Opened is { } opened:
+                Say(opened.Folder);
+                Say(Workspace.Modules.Count == 0 ? "Nessun modulo da aggiungere" : Ui.Count(Workspace.Modules.Count, "modulo da aggiungere", "moduli da aggiungere"));
+                if (Workspace.Missing.Count is > 0 and var left) Link(left == 1 ? "Un dato da completare" : $"{left} dati da completare").Click += (_, _) => Project.ShowFirstMissing();
                 break;
             case 1 when Workspace.Base is { } b:
                 Say($"{b.Name}, {Ui.Count(Workspace.Modules.Count, "modulo", "moduli")}");
@@ -115,7 +135,8 @@ public partial class MainWindow : Window
         if (Section == 2) { Extract.Save(); return; }
         Project.CommitCode();
         if (Workspace.Missing.Count > 0) { Project.ShowFirstMissing(); return; }
-        new Windows.CreateWindow { Owner = this }.ShowDialog();
+        if (Workspace.Opened == null) new Windows.CreateWindow { Owner = this }.ShowDialog();
+        else if (new Windows.UpdateWindow { Owner = this }.ShowDialog() == true) Project.OpenProject(Workspace.Opened.Folder);
     }
 
     private void Settings_Click(object sender, RoutedEventArgs e) => new Windows.SettingsWindow { Owner = this }.ShowDialog();
@@ -125,6 +146,7 @@ public partial class MainWindow : Window
         base.OnPreviewKeyDown(e);
         if (Keyboard.Modifiers != ModifierKeys.Control) return;
         if (e.Key is Key.D1 or Key.D2 or Key.D3) { Open(e.Key - Key.D1); e.Handled = true; }
+        else if (e.Key == Key.O && Section == 1) { Project.OpenProject(); e.Handled = true; }
         else if (e.Key == Key.F && Section == 0) { Models.FocusSearch(); e.Handled = true; }
     }
 
@@ -132,6 +154,7 @@ public partial class MainWindow : Window
     {
         base.OnClosing(e);
         if (e.Cancel) return;
+        if (!Project.CanLeave()) { e.Cancel = true; return; }
         Project.CommitCode();
         Workspace.Draft.Save();
         var settings = Workspace.Settings;

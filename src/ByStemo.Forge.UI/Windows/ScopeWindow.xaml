@@ -1,0 +1,47 @@
+<Window x:Class="ByStemo.Forge.UI.Windows.ScopeWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ByStemo.Forge.UI"
+        Title="Da una consulenza di Scope" Width="860" Height="600" MinWidth="720" MinHeight="460" ShowInTaskbar="False" WindowStartupLocation="CenterOwner" Style="{StaticResource AppWindow}">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="320"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Side}" BorderThickness="0,1,1,0">
+            <DockPanel>
+                <TextBox x:Name="SearchBox" DockPanel.Dock="Top" Margin="16,14,16,8" ui:Ui.Placeholder="Cerca cliente o consulenza" AutomationProperties.Name="Cerca una consulenza" TextChanged="Search_Changed"/>
+                <Grid>
+                    <ListBox x:Name="List" Padding="8,0,8,8" AutomationProperties.Name="Consulenze" SelectionChanged="List_SelectionChanged">
+                        <ListBox.ItemContainerStyle><Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}"/></Style></ListBox.ItemContainerStyle>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Margin="8,7">
+                                    <TextBlock Text="{Binding Title}" Style="{StaticResource Strong}" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock Style="{StaticResource Muted}" TextTrimming="CharacterEllipsis"><Run Text="{Binding Client, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding Status, Mode=OneWay}"/></TextBlock>
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock x:Name="EmptyText" Style="{StaticResource Muted}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Margin="24" Visibility="Collapsed"/>
+                </Grid>
+            </DockPanel>
+        </Border>
+        <Border Grid.Column="1" BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0">
+            <DockPanel Margin="24,18,24,20">
+                <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0" LastChildFill="True">
+                    <Button x:Name="StartButton" DockPanel.Dock="Right" Content="Inizia il progetto" Style="{StaticResource PrimaryButton}" Margin="8,0,0,0" IsDefault="True" IsEnabled="False" Click="Start_Click"/>
+                    <Button DockPanel.Dock="Right" Content="Annulla" IsCancel="True"/>
+                    <TextBlock x:Name="ReplaceText" Text="Sostituisce il progetto nuovo che stavi preparando." Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" Visibility="Collapsed"/>
+                </DockPanel>
+                <ScrollViewer>
+                    <StackPanel x:Name="Details" Visibility="Collapsed">
+                        <TextBlock x:Name="TitleText" Style="{StaticResource Heading}"/>
+                        <TextBlock x:Name="InfoText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,16"/>
+                        <TextBlock Text="Base" Style="{StaticResource Strong}" Margin="0,0,0,6"/>
+                        <ComboBox x:Name="BaseBox" DisplayMemberPath="Name" AutomationProperties.Name="Base" SelectionChanged="Base_Changed"/>
+                        <TextBlock x:Name="BaseNote" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,6,0,0"/>
+                        <StackPanel x:Name="Matches" Margin="0,16,0,0"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</Window>

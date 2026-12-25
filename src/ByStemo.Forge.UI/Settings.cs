@@ -21,6 +21,14 @@ public static class AppPaths
         : Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
 }
 
+public static class ScopeData
+{
+    /// <summary>The archive of ByStemo Scope, found the same way Scope does.</summary>
+    public static string Archive { get; } = Path.Combine(Environment.GetEnvironmentVariable("BYSTEMO_SCOPE_DATA") is { Length: > 0 } folder
+        ? folder
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "ByStemo", "Scope"), "data.db");
+}
+
 public static class Log
 {
     private static readonly object Gate = new();
@@ -67,11 +75,15 @@ public class Draft
     public HashSet<string> Done { get; set; } = new();
     /// <summary>Code changed for this project only.</summary>
     public SourceEdits Edits { get; set; } = new();
+    /// <summary>Features of the consultation that no template covers.</summary>
+    public List<string> ToDo { get; set; } = new();
+    /// <summary>What is being added to an opened project: it lives in that project, not here.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Temporary { get; init; }
 
     private static string FilePath => Path.Combine(AppPaths.Data, "bozza.json");
 
     public static Draft Load() => Storage.Read<Draft>(FilePath) ?? new();
-    public void Save() => Storage.Write(FilePath, this);
+    public void Save() { if (!Temporary) Storage.Write(FilePath, this); }
 }
 
 public static class Storage

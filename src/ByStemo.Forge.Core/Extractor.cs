@@ -43,13 +43,7 @@ public class Extractor
         {
             list = ForgeFiles.List(root, relative =>
             {
-                var name = Path.GetFileName(relative);
-                var skip = SkippedFolders.Contains(name, StringComparer.OrdinalIgnoreCase)
-                    || built && BuiltFolders.Contains(relative, StringComparer.OrdinalIgnoreCase)
-                    || name.StartsWith(".env", StringComparison.OrdinalIgnoreCase)
-                    || SecretEndings.Contains(Path.GetExtension(name).ToLowerInvariant())
-                    || name.StartsWith("id_rsa", StringComparison.OrdinalIgnoreCase) || name.StartsWith("id_ed25519", StringComparison.OrdinalIgnoreCase)
-                    || name is ProjectRecord.FileName or ProjectRecord.StepsName or "Thumbs.db" or ".DS_Store";
+                var skip = IsSkipped(relative, built);
                 if (skip) Skipped.Add(relative);
                 return skip;
             });
@@ -64,6 +58,28 @@ public class Extractor
             throw new ForgeException("La cartella è troppo grande per un modello. Scegli quella di un singolo progetto.");
         foreach (var file in list)
             Files.Add(new(file, ForgeFiles.ReadText(File.ReadAllBytes(Path.Combine(root, file)))));
+    }
+
+    /// <summary>Tools, builds, secrets and Forge's own files: never part of a template nor of a preview.</summary>
+    internal static bool IsSkipped(string relative, bool built)
+    {
+        var name = Path.GetFileName(relative);
+        return SkippedFolders.Contains(name, StringComparer.OrdinalIgnoreCase)
+            || built && BuiltFolders.Contains(relative, StringComparer.OrdinalIgnoreCase)
+            || name.StartsWith(".env", StringComparison.OrdinalIgnoreCase)
+            || SecretEndings.Contains(Path.GetExtension(name).ToLowerInvariant())
+            || name.StartsWith("id_rsa", StringComparison.OrdinalIgnoreCase) || name.StartsWith("id_ed25519", StringComparison.OrdinalIgnoreCase)
+            || name is ProjectRecord.FileName or ProjectRecord.StepsName or "Thumbs.db" or ".DS_Store";
+    }
+
+    /// <summary>The files of a finished project, without what is skipped.</summary>
+    internal static List<string> ListProject(string root)
+    {
+        var built = File.Exists(Path.Combine(root, "package.json"));
+        var list = ForgeFiles.List(root, relative => IsSkipped(relative, built));
+        if (list.Count > MaxFiles || list.Sum(f => new FileInfo(Path.Combine(root, f)).Length) > MaxBytes)
+            throw new ForgeException("La cartella è troppo grande. Scegli quella di un singolo progetto.");
+        return list;
     }
 
     public string? MainPage => Files.Where(f => f.Text != null && f.Path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))

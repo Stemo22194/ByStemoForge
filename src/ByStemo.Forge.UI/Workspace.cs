@@ -40,19 +40,21 @@ public static class Workspace
     }
 
     public static Template? Find(string? id) => Library.Templates.FirstOrDefault(t => t.Id == id);
-    public static Template? Base => Find(Draft.Base);
+    /// <summary>The project opened again, or null while composing a new one.</summary>
+    public static OpenedProject? Opened { get; private set; }
+    public static Template? Base => Opened?.Base ?? Find(Draft.Base);
     public static List<Template> Modules => Draft.Modules.Select(Find).OfType<Template>().ToList();
     public static List<Template> Chosen => Base is { } b ? Modules.Prepend(b).ToList() : new();
     public static List<TemplateField> Fields => Composer.Fields(Chosen);
     public static List<TemplateField> Missing => Fields.Where(f => f.Problem(Draft.Values.GetValueOrDefault(f.Key)) != null).ToList();
 
     public static List<Template> Available => Base is { } b
-        ? Library.Templates.Where(t => t.FitsWith(b) && !Draft.Modules.Contains(t.Id)).ToList()
+        ? Library.Templates.Where(t => t.FitsWith(b) && !Draft.Modules.Contains(t.Id) && Opened?.Uses(t.Id) != true).ToList()
         : new();
 
     public static void SetBase(string id)
     {
-        if (Draft.Base == id || Find(id)?.IsBase != true) return;
+        if (Opened != null || Draft.Base == id || Find(id)?.IsBase != true) return;
         Draft.Base = id;
         Commit();
     }
@@ -78,14 +80,69 @@ public static class Workspace
         return true;
     }
 
+    // ---- A project already created
+
+    private static Draft? _parked;
+
+    /// <summary>Opens a created project; the one being composed waits.</summary>
+    public static void OpenProject(string folder)
+    {
+        var project = OpenedProject.Open(folder, Library);
+        if (Opened == null)
+        {
+            Draft.Save();
+            _parked = Draft;
+        }
+        Opened = project;
+        Draft = new Draft
+        {
+            Temporary = true, Values = new(project.Record.Values),
+            Done = project.Record.Steps.Where(s => s.Done).Select(s => s.Text).ToHashSet()
+        };
+        Commit();
+    }
+
+    public static void CloseProject()
+    {
+        if (Opened == null) return;
+        (Opened, Draft, _parked) = (null, _parked ?? Draft.Load(), null);
+        Commit();
+    }
+
+    /// <summary>Whether the opened project would lose something by closing it now.</summary>
+    public static bool HasChanges => Opened is { } p && (Draft.Modules.Count > 0 || p.Record.Steps.Any(s => s.Done != Draft.Done.Contains(s.Text)));
+
+    /// <summary>Whether a new project, open or waiting, already holds data.</summary>
+    public static bool HasNewProject => (_parked ?? Draft) is var d && (d.Edits.Count > 0 || d.Values.Values.Any(v => !string.IsNullOrWhiteSpace(v)));
+
+    /// <summary>What is left to do by hand, with who asks for it.</summary>
+    public static List<ManualStep> Steps => (Opened?.Record.Steps.Select(s => new ManualStep(s.Template, s.Text)) ?? Enumerable.Empty<ManualStep>())
+        .Concat(Chosen.SelectMany(t => t.Steps.Select(s => new ManualStep(t.Name, s)))).Concat(ExtraSteps).ToList();
+
+    public static List<ManualStep> ExtraSteps => Draft.ToDo.Select(f => new ManualStep("Scope", "Realizza: " + f)).ToList();
+
+    /// <summary>Starts a new project from a consultation of Scope.</summary>
+    public static void StartFrom(Consultation consultation, Template template, IEnumerable<Template> modules)
+    {
+        var chosen = modules.ToList();
+        CloseProject();
+        Draft = new Draft
+        {
+            Base = template.Id, Modules = chosen.Select(m => m.Id).ToList(), Values = new(consultation.Values),
+            ToDo = ScopeMatch.Uncovered(consultation, chosen.Prepend(template)).Select(f => f.Name).ToList()
+        };
+        Commit();
+    }
+
     public static void Remove(string id)
     {
         if (Draft.Modules.Remove(id)) Commit();
     }
 
     /// <summary>Starts from a template chosen in the library.</summary>
-    public static void Use(Template template)
+    public static bool Use(Template template)
     {
+        if (Opened != null && (template.IsBase || !template.FitsWith(Opened.Base) || Opened.Uses(template.Id))) return false;
         if (template.IsBase)
             Draft.Base = template.Id;
         else
@@ -96,6 +153,7 @@ public static class Workspace
                 Draft.Modules.Add(template.Id);
         }
         Commit();
+        return true;
     }
 
     /// <summary>A datum changed; the composition is the same.</summary>
@@ -130,6 +188,7 @@ public static class Workspace
         Draft.Values.Clear();
         Draft.Done.Clear();
         Draft.Edits.Clear();
+        Draft.ToDo.Clear();
         Commit();
     }
 
@@ -143,8 +202,8 @@ public static class Workspace
     // Templates can disappear from the folder at any time.
     private static void Repair()
     {
-        Draft.Base = Base?.IsBase == true ? Draft.Base : Library.Templates.FirstOrDefault(t => t.IsBase)?.Id;
-        Draft.Modules = Draft.Modules.Distinct().Where(id => Base is { } b && Find(id)?.FitsWith(b) == true).ToList();
+        Draft.Base = Opened != null ? null : Base?.IsBase == true ? Draft.Base : Library.Templates.FirstOrDefault(t => t.IsBase)?.Id;
+        Draft.Modules = Draft.Modules.Distinct().Where(id => Base is { } b && Find(id)?.FitsWith(b) == true && Opened?.Uses(id) != true).ToList();
     }
 
     private static void InstallFirstTemplates(string library)

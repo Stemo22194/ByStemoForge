@@ -69,7 +69,9 @@ public class Template
     [JsonIgnore] public string Folder { get; set; } = string.Empty;
     [JsonIgnore] public int FileCount { get; set; }
     [JsonIgnore] public bool IsBase => Kind == BaseKind;
-    [JsonIgnore] public string FilesPath => Path.Combine(Folder, FilesFolder);
+    /// <summary>True for a project already created, opened as the base of what is added to it.</summary>
+    [JsonIgnore] public bool IsProject { get; init; }
+    [JsonIgnore] public string FilesPath => IsProject ? Folder : Path.Combine(Folder, FilesFolder);
     [JsonIgnore] public bool IsHtml => Technology.Equals("html", StringComparison.OrdinalIgnoreCase);
 
     public bool IsOld(DateOnly today) => Verified == null || Verified < today.AddMonths(-6);

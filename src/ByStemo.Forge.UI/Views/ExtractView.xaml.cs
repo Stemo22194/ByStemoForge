@@ -19,6 +19,7 @@ public partial class ExtractView : UserControl
 
     private Extractor? _extractor;
     private List<Variable> _variables = new();
+    private List<string> _scope = new();
     private bool _loading;
 
     public event Action? StatusChanged;
@@ -60,12 +61,25 @@ public partial class ExtractView : UserControl
         PathText.Text = _extractor.Root;
         NameBox.Text = DescriptionBox.Text = StepsBox.Text = NameError.Text = NewError.Text = string.Empty;
         TechnologyBox.Text = Guess(_extractor);
+        ShowScope(new());
         KindBox.SelectedIndex = _extractor.Files.Any(f => f.Path.Equals("sezione.html", StringComparison.OrdinalIgnoreCase)) ? 1 : 0;
         SkippedText.Text = _extractor.Skipped.Count == 0 ? string.Empty
             : "Esclusi: " + string.Join(", ", _extractor.Skipped.Take(4)) + (_extractor.Skipped.Count > 4 ? $" e altri {_extractor.Skipped.Count - 4}" : "") + ".";
         OnlyHits.IsChecked = false;
         ShowVariables();
         ShowFiles();
+    }
+
+    private void ShowScope(List<string> names)
+    {
+        _scope = names;
+        ScopeText.Text = names.Count == 0 ? "Nessun collegamento" : string.Join(", ", names);
+    }
+
+    private void Scope_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new Windows.ScopeNamesWindow(_scope) { Owner = Window.GetWindow(this) };
+        if (window.ShowDialog() == true) ShowScope(window.Names);
     }
 
     private static string Guess(Extractor extractor)
@@ -232,7 +246,7 @@ public partial class ExtractView : UserControl
             Directory.CreateDirectory(Workspace.Settings.Library);
             var technology = TechnologyBox.Text.Trim().ToLowerInvariant();
             var template = _extractor.Save(Workspace.Settings.Library, NameBox.Text, DescriptionBox.Text, KindBox.SelectedIndex == 1 ? Core.Template.ModuleKind : Core.Template.BaseKind,
-                technology.Length == 0 ? "altro" : technology, _variables, Array.Empty<string>(),
+                technology.Length == 0 ? "altro" : technology, _variables, _scope,
                 StepsBox.Text.Split('\n').Select(s => s.Trim()).Where(s => s.Length > 0).ToList());
             Reset();
             Saved?.Invoke(template);

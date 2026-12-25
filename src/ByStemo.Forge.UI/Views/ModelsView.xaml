@@ -49,6 +49,7 @@
                         <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,10,0,0">
                             <StackPanel>
                                 <Button Style="{StaticResource LinkButton}" Content="Modifica il codice" Click="EditCode_Click"/>
+                                <Button Style="{StaticResource LinkButton}" Content="Collega ai servizi di Scope" ToolTip="Forge proporrà questo modello per le consulenze che li richiedono" Click="Scope_Click"/>
                                 <Button Style="{StaticResource LinkButton}" Content="Apri la cartella del modello" Click="OpenFolder_Click"/>
                                 <Button x:Name="VerifyButton" Style="{StaticResource LinkButton}" Content="Segna come verificato oggi" Click="Verify_Click"/>
                                 <Button Style="{StaticResource LinkButton}" Foreground="{DynamicResource color-danger}" Content="Sposta nel Cestino" Click="Delete_Click"/>

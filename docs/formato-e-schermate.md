@@ -70,7 +70,7 @@ La libreria è una cartella normale: si può aprire, copiare e tenere sotto Git.
 ```
 
 - **`tecnologia`** decide la compatibilità: un modulo si propone solo con basi della stessa tecnologia.
-- **`scope`** elenca servizi e funzionalità di Scope a cui il modello corrisponde. Serve per i suggerimenti.
+- **`scope`** elenca servizi e funzionalità di Scope a cui il modello corrisponde, con gli stessi nomi. Serve per i suggerimenti e si sceglie da un elenco, in "Nuovo modello" o in "Modelli".
 - **`passaggi`** è ciò che resta da fare a mano, mostrato alla fine.
 - **`innesti`** indica i frammenti da inserire nella base; i loro file stanno accanto a `modello.json`. Se il modulo ha anche una cartella `file/`, viene copiata nel progetto.
 
@@ -155,6 +155,23 @@ Dal design system restano monogramma, Manrope e Inter, le tre palette. Ogni pale
 - **In Modelli**, "Modifica il codice" lavora direttamente sul modello, compresa la scheda `modello.json`. Una scheda con errori non viene salvata.
 - Se nel codice compare un segnaposto che non è tra i campi, Forge lo segnala.
 
+### Un progetto già creato
+
+"Apri progetto" legge `forge.json` e usa il progetto stesso come base. Non rigenera niente:
+
+- I nuovi moduli entrano nei punti di innesto rimasti nella pagina, dopo quelli presenti. Se un punto non c'è più, il frammento va in `da-inserire`.
+- I moduli già presenti si vedono ma non si spostano, e i dati già scritti nella pagina non cambiano.
+- Le spunte messe a mano in `DA-FARE.md` valgono, e le note aggiunte nel file restano.
+- Prima di scrivere, Forge mostra i file che cambieranno e ne conserva una copia. Un file che esiste già non viene sovrascritto, e un errore a metà rimette tutto com'era.
+
+### Una consulenza di Scope
+
+"Da Scope" legge l'archivio di ByStemo Scope in sola lettura.
+
+- Nome, email, telefono, referente e sito del cliente riempiono `NOME_CLIENTE`, `EMAIL`, `TELEFONO`, `REFERENTE` e `SITO`.
+- La base proposta è quella collegata al servizio. I moduli collegati a una funzionalità richiesta sono già scelti; quelli collegati solo al servizio si possono aggiungere.
+- Le funzionalità senza un modello diventano voci di `DA-FARE.md`. Quelle rimandate con il cliente sono escluse.
+
 ### Cosa richiede in WPF
 
 L'anteprima mostra la pagina vera, quindi serve WebView2, il componente di Windows basato su Edge. Per i modelli che non sono pagine HTML Forge mostra `anteprima.png` e l'elenco dei moduli da ordinare.
@@ -169,13 +186,15 @@ L'anteprima mostra la pagina vera, quindi serve WebView2, il componente di Windo
 
 ## Stato
 
-**Versione 0.2.0:** modifica del codice dei blocchi, nel progetto e nella libreria.
+**Versione 0.2.0:** progetti riaperti per aggiungere moduli, collegamento con le consulenze di Scope.
 
-**Versione 0.1.0:** le tre schermate, basi e moduli, segnaposto, innesti, `forge.json`, tre palette in chiaro e scuro, una base e quattro moduli in HTML.
+**Versione 0.1.0**, la prima pubblicata: modifica del codice dei blocchi, le tre schermate, basi e moduli, segnaposto, innesti, `forge.json`, tre palette in chiaro e scuro, una base e quattro moduli in HTML.
 
-**Dopo:** suggerimenti dalle consulenze di Scope, aggiunta di moduli a un progetto già creato, aggiornamento dei progetti quando un modello cambia. Il formato li prevede già.
+**Da valutare:** aggiornamento dei progetti quando un modello cambia (`forge.json` ricorda le versioni usate, ma non il loro contenuto), campi immagine per logo e foto.
 
-## Da dove verranno i contenuti
+## Da dove vengono i contenuti
+
+La libreria la costruisce chi usa Forge, dai propri lavori. I modelli inclusi sono solo esempi: non è prevista una raccolta By Stemo da pubblicare.
 
 I siti in `Siti Attività` sono pagine HTML singole, e cinque riguardano ristorazione e gastronomia. Condividono hero, contatti telefonici e colori raccolti in `:root`; alcuni hanno anche menu, galleria e recensioni. La prima base naturale è quindi una **Vetrina per locali** in HTML, senza strumenti da installare.
 

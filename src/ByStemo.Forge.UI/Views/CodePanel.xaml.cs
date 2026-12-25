@@ -84,6 +84,13 @@ public partial class CodePanel : UserControl
         ShowBlock(BlockBox.SelectedItem as Core.Template);
     }
 
+    /// <summary>Forgets the block: the project it belongs to is about to change.</summary>
+    public void Leave()
+    {
+        Commit();
+        (_block, _file) = (null, null);
+    }
+
     public void OpenLibrary(Core.Template template)
     {
         OnLibrary = true;
