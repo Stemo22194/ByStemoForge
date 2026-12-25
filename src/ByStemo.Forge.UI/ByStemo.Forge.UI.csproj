@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <AssemblyName>ByStemo.Forge</AssemblyName>
+    <RootNamespace>ByStemo.Forge.UI</RootNamespace>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <ApplicationIcon>Resources\AppIcon.ico</ApplicationIcon>
+    <Version>0.2.0</Version>
+    <Product>ByStemo Forge</Product>
+    <Company>By Stemo</Company>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ByStemo.Forge.Core\ByStemo.Forge.Core.csproj" />
+    <PackageReference Include="AvalonEdit" Version="6.3.1.120" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4443.33" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Resources\Fonts\*.ttf" />
+    <Resource Include="Resources\AppIcon.ico" />
+    <EmbeddedResource Include="Preview\pagina.js" LogicalName="pagina.js" />
+    <!-- The first templates, copied into the library at the first start -->
+    <EmbeddedResource Include="..\..\modelli\**\*" LogicalName="modelli/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

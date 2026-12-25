@@ -1,0 +1,46 @@
+<Window x:Class="ByStemo.Forge.UI.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="clr-namespace:ByStemo.Forge.UI"
+        xmlns:views="clr-namespace:ByStemo.Forge.UI.Views"
+        Title="ByStemo Forge" Icon="/ByStemo.Forge;component/Resources/AppIcon.ico" MinWidth="1060" MinHeight="620" WindowStartupLocation="CenterScreen" Style="{StaticResource AppWindow}">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="46"/><RowDefinition Height="*"/><RowDefinition Height="28"/></Grid.RowDefinitions>
+
+        <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,1" Padding="12,0">
+            <Grid>
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" MaxWidth="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal">
+                    <Viewbox Width="23" Height="20" Margin="4,0,9,0">
+                        <Canvas Width="118" Height="100">
+                            <Canvas.RenderTransform><TranslateTransform X="-8" Y="-14"/></Canvas.RenderTransform>
+                            <Path Data="{StaticResource monogram-accent}" Fill="{DynamicResource color-accent}"/>
+                            <Path Data="{StaticResource monogram-primary}" Fill="{DynamicResource color-text}"/>
+                        </Canvas>
+                    </Viewbox>
+                    <TextBlock Text="Forge" FontFamily="{StaticResource font-display}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <RadioButton x:Name="ModelsTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Modelli" Tag="0" Checked="Section_Checked"/>
+                    <RadioButton x:Name="ProjectTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Progetto" Tag="1" Checked="Section_Checked"/>
+                    <RadioButton x:Name="ExtractTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Nuovo modello" Tag="2" Checked="Section_Checked"/>
+                </StackPanel>
+                <TextBlock x:Name="TitleText" Grid.Column="1" Style="{StaticResource Strong}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <StackPanel x:Name="PalettePanel" Orientation="Horizontal" VerticalAlignment="Center"/>
+                    <Button x:Name="ModeButton" Margin="10,0,0,0" Height="30" Click="Mode_Click"/>
+                    <Button Style="{StaticResource IconButton}" Margin="6,0,0,0" ui:Ui.Icon="{StaticResource icon-settings}" ToolTip="Impostazioni" AutomationProperties.Name="Impostazioni" Click="Settings_Click"/>
+                    <Button x:Name="ActionButton" Style="{StaticResource PrimaryButton}" Margin="10,0,0,0" Height="30" Click="Action_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1" Background="{DynamicResource color-panel}">
+            <views:ModelsView x:Name="Models"/>
+            <views:ProjectView x:Name="Project" Visibility="Collapsed"/>
+            <views:ExtractView x:Name="Extract" Visibility="Collapsed"/>
+        </Grid>
+
+        <Border Grid.Row="2" BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Padding="14,0">
+            <StackPanel x:Name="StatusPanel" Orientation="Horizontal" VerticalAlignment="Center" TextElement.FontSize="12"/>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,15 @@
+  <script>
+    (() => {
+      const galleria = document.querySelector('.galleria');
+      const vista = galleria.querySelector('.galleria__vista');
+      const grande = vista.querySelector('img');
+      galleria.querySelector('.galleria__griglia').addEventListener('click', (evento) => {
+        const foto = evento.target.closest('button')?.querySelector('img');
+        if (!foto) return;
+        grande.src = foto.src;
+        grande.alt = foto.alt;
+        vista.showModal();
+      });
+      vista.addEventListener('click', () => vista.close());
+    })();
+  </script>

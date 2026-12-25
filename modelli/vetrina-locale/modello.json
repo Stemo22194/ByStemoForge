@@ -1,0 +1,81 @@
+{
+  "formato": 1,
+  "id": "vetrina-locale",
+  "tipo": "base",
+  "nome": "Vetrina per locali",
+  "descrizione": "Una pagina per ristoranti, bar e botteghe.",
+  "versione": 1,
+  "verificato": "2026-12-25",
+  "tecnologia": "html",
+  "scope": [
+    "Sito vetrina"
+  ],
+  "campi": [
+    {
+      "chiave": "NOME_CLIENTE",
+      "etichetta": "Nome",
+      "tipo": "testo",
+      "esempio": "Trattoria Esempio",
+      "obbligatorio": true
+    },
+    {
+      "chiave": "FRASE",
+      "etichetta": "Frase di apertura",
+      "tipo": "testo-lungo",
+      "esempio": "Cucina di casa, tutti i giorni."
+    },
+    {
+      "chiave": "DESCRIZIONE",
+      "etichetta": "Descrizione per Google",
+      "tipo": "testo-lungo",
+      "esempio": "Cucina casalinga nel centro di Milano."
+    },
+    {
+      "chiave": "TELEFONO",
+      "etichetta": "Telefono",
+      "tipo": "telefono",
+      "esempio": "+39 02 0000000",
+      "obbligatorio": true
+    },
+    {
+      "chiave": "INDIRIZZO",
+      "etichetta": "Indirizzo",
+      "tipo": "testo",
+      "esempio": "Via Esempio 1, Milano"
+    },
+    {
+      "chiave": "ORARI",
+      "etichetta": "Orari",
+      "tipo": "testo-lungo",
+      "esempio": "Da martedì a domenica\n12:00 - 15:00 e 19:00 - 23:00"
+    },
+    {
+      "chiave": "COLORE_PRINCIPALE",
+      "etichetta": "Colore principale",
+      "tipo": "colore",
+      "esempio": "#7A2E22"
+    },
+    {
+      "chiave": "COLORE_SU_PRINCIPALE",
+      "etichetta": "Testo sul principale",
+      "tipo": "colore",
+      "esempio": "#FFFFFF"
+    },
+    {
+      "chiave": "COLORE_SFONDO",
+      "etichetta": "Colore di sfondo",
+      "tipo": "colore",
+      "esempio": "#FBF6EE"
+    },
+    {
+      "chiave": "COLORE_TESTO",
+      "etichetta": "Colore del testo",
+      "tipo": "colore",
+      "esempio": "#2A211C"
+    }
+  ],
+  "passaggi": [
+    "Aggiungi la partita IVA e i link a privacy e cookie nel piè di pagina.",
+    "Sostituisci assets/icona.svg con il logo del cliente."
+  ]
+}

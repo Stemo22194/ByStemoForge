@@ -1,0 +1,35 @@
+{
+  "formato": 1,
+  "id": "galleria",
+  "tipo": "modulo",
+  "nome": "Galleria",
+  "descrizione": "Griglia di foto con ingrandimento.",
+  "versione": 1,
+  "verificato": "2026-12-25",
+  "tecnologia": "html",
+  "scope": [
+    "Sito vetrina"
+  ],
+  "campi": [
+    {
+      "chiave": "COLORE_PRINCIPALE",
+      "etichetta": "Colore principale",
+      "tipo": "colore",
+      "esempio": "#7A2E22"
+    },
+    {
+      "chiave": "COLORE_SU_PRINCIPALE",
+      "etichetta": "Testo sul principale",
+      "tipo": "colore",
+      "esempio": "#FFFFFF"
+    }
+  ],
+  "innesti": {
+    "stile": "stile.html",
+    "sezioni": "sezione.html",
+    "script": "script.html"
+  },
+  "passaggi": [
+    "Sostituisci i segnaposto in assets/galleria con le foto del cliente e descrivile nel testo alternativo."
+  ]
+}

@@ -1,0 +1,62 @@
+<UserControl x:Class="ByStemo.Forge.UI.Views.ModelsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ByStemo.Forge.UI" xmlns:p="clr-namespace:ByStemo.Forge.UI.Preview">
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="196"/><ColumnDefinition Width="*"/><ColumnDefinition Width="348"/></Grid.ColumnDefinitions>
+        <Border Style="{StaticResource Side}" BorderThickness="0,0,1,0">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="18,0,10,12">
+                    <Button Style="{StaticResource LinkButton}" Content="Apri la libreria" Click="OpenLibrary_Click"/>
+                    <Button Style="{StaticResource LinkButton}" Content="Aggiorna" ToolTip="Rilegge i modelli dalla cartella" Click="Refresh_Click"/>
+                </StackPanel>
+                <ScrollViewer><StackPanel x:Name="Facets" Margin="10,12"/></ScrollViewer>
+            </DockPanel>
+        </Border>
+        <Grid Grid.Column="1" Background="{DynamicResource color-surface}">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+            <Border Style="{StaticResource Bar}" Padding="16,0,6,0">
+                <DockPanel>
+                    <ui:Icon Width="16" Height="16" Data="{StaticResource icon-search}" Foreground="{DynamicResource color-text-muted}"/>
+                    <TextBox x:Name="SearchBox" Style="{StaticResource BareBox}" ui:Ui.Placeholder="Cerca per nome, descrizione o servizio" AutomationProperties.Name="Cerca un modello" TextChanged="Search_Changed"/>
+                </DockPanel>
+            </Border>
+            <DataGrid x:Name="Table" Grid.Row="1" AutomationProperties.Name="Modelli" SelectionChanged="Table_SelectionChanged" MouseDoubleClick="Table_DoubleClick">
+                <DataGrid.Columns>
+                    <DataGridTextColumn Header="Nome" Binding="{Binding Name}" Width="1.5*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+                    <DataGridTextColumn Header="Tipo" Binding="{Binding Kind}" ElementStyle="{StaticResource CellText}" Width="88"/>
+                    <DataGridTextColumn Header="Tecnologia" Binding="{Binding Technology}" ElementStyle="{StaticResource CellText}" Width="112"/>
+                    <DataGridTextColumn Header="In Scope" Binding="{Binding Scope}" Width="1*"><DataGridTextColumn.ElementStyle><Style TargetType="TextBlock"><Setter Property="TextTrimming" Value="CharacterEllipsis"/></Style></DataGridTextColumn.ElementStyle></DataGridTextColumn>
+                    <DataGridTextColumn Header="Verificato" Binding="{Binding Verified}" SortMemberPath="VerifiedOn" Width="116">
+                        <DataGridTextColumn.ElementStyle>
+                            <Style TargetType="TextBlock"><Style.Triggers><DataTrigger Binding="{Binding IsOld}" Value="True"><Setter Property="Foreground" Value="{DynamicResource color-warning}"/><Setter Property="FontWeight" Value="SemiBold"/><Setter Property="ToolTip" Value="Verificato più di sei mesi fa"/></DataTrigger></Style.Triggers></Style>
+                        </DataGridTextColumn.ElementStyle>
+                    </DataGridTextColumn>
+                </DataGrid.Columns>
+            </DataGrid>
+            <TextBlock x:Name="EmptyText" Grid.Row="1" Style="{StaticResource Muted}" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="340" Visibility="Collapsed"/>
+        </Grid>
+        <Border Grid.Column="2" Style="{StaticResource Side}" BorderThickness="1,0,0,0">
+            <DockPanel x:Name="Details">
+                <Border DockPanel.Dock="Top" Height="198" Margin="16,16,16,0" BorderThickness="1" BorderBrush="{DynamicResource color-border}" Background="{DynamicResource color-canvas}"><p:PreviewHost x:Name="Preview" LayoutWidth="1180"/></Border>
+                <ScrollViewer>
+                    <StackPanel Margin="16,14,16,16">
+                        <TextBlock x:Name="NameText" Style="{StaticResource Heading}"/>
+                        <TextBlock x:Name="DescriptionText" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                        <Button x:Name="UseButton" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Margin="0,14,0,16" Click="Use_Click"/>
+                        <Grid x:Name="Facts"><Grid.ColumnDefinitions><ColumnDefinition Width="104"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions></Grid>
+                        <StackPanel x:Name="More"/>
+                        <Border BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Margin="0,16,0,0" Padding="0,10,0,0">
+                            <StackPanel>
+                                <Button Style="{StaticResource LinkButton}" Content="Modifica il codice" Click="EditCode_Click"/>
+                                <Button Style="{StaticResource LinkButton}" Content="Apri la cartella del modello" Click="OpenFolder_Click"/>
+                                <Button x:Name="VerifyButton" Style="{StaticResource LinkButton}" Content="Segna come verificato oggi" Click="Verify_Click"/>
+                                <Button Style="{StaticResource LinkButton}" Foreground="{DynamicResource color-danger}" Content="Sposta nel Cestino" Click="Delete_Click"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

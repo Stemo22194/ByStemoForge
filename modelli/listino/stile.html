@@ -1,0 +1,12 @@
+  <style>
+    .listino { padding: clamp(56px, 9vw, 112px) var(--margine, clamp(20px, 6vw, 88px)); }
+    .listino h2 { margin: 0 0 28px; }
+    .listino__gruppi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 40px clamp(32px, 6vw, 88px); }
+    .listino h3 { font-size: 23px; margin-bottom: 10px; }
+    .listino dl { margin: 0; }
+    .listino__voce { display: grid; grid-template-columns: 1fr auto; gap: 0 20px; padding: 12px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 18%, transparent); }
+    .listino dt { font-weight: 600; }
+    .listino dd { margin: 0; }
+    .listino__prezzo { font-variant-numeric: tabular-nums; }
+    .listino__nota { grid-column: 1 / -1; color: var(--colore-tenue, #666); font-size: 15px; }
+  </style>

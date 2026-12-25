@@ -1,0 +1,28 @@
+<UserControl x:Class="ByStemo.Forge.UI.Views.CodePanel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="clr-namespace:ByStemo.Forge.UI" xmlns:edit="http://icsharpcode.net/sharpdevelop/avalonedit">
+    <DockPanel Background="{DynamicResource color-surface}">
+        <Border DockPanel.Dock="Top" Style="{StaticResource Bar}" Height="44" Padding="10,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="BlockColumn" Width="*" MaxWidth="176"/><ColumnDefinition Width="*" MaxWidth="186"/><ColumnDefinition x:Name="StateColumn" Width="*"/><ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ComboBox x:Name="BlockBox" Height="30" Margin="0,0,8,0" DisplayMemberPath="Name" AutomationProperties.Name="Blocco" ToolTip="Blocco" SelectionChanged="Block_Changed"/>
+                <ComboBox x:Name="FileBox" Grid.Column="1" Height="30" AutomationProperties.Name="File" ToolTip="File" SelectionChanged="File_Changed"/>
+                <TextBlock x:Name="StateText" Grid.Column="2" Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"/>
+                <StackPanel Grid.Column="3" Orientation="Horizontal">
+                    <Button x:Name="RevertButton" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-restore}" Margin="6,0,0,0" ToolTip="Torna al codice del modello" AutomationProperties.Name="Torna al codice del modello" Click="Revert_Click"/>
+                    <Button x:Name="SaveButton" Height="30" Margin="6,0,0,0" Click="Save_Click"/>
+                    <Button x:Name="CloseButton" Style="{StaticResource IconButton}" ui:Ui.Icon="{StaticResource icon-close}" Margin="6,0,0,0" ToolTip="Chiudi il codice" AutomationProperties.Name="Chiudi il codice" Click="Close_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+        <Border x:Name="NoteBar" DockPanel.Dock="Bottom" BorderBrush="{DynamicResource color-border}" BorderThickness="0,1,0,0" Padding="14,6" Visibility="Collapsed">
+            <TextBlock x:Name="NoteText" TextWrapping="Wrap" Foreground="{DynamicResource color-warning}"/>
+        </Border>
+        <edit:TextEditor x:Name="Editor" FontFamily="{StaticResource font-code}" FontSize="13" ShowLineNumbers="True" WordWrap="True" Padding="4,6,0,0"
+                         Background="{DynamicResource color-surface}" Foreground="{DynamicResource color-text}" LineNumbersForeground="{DynamicResource color-text-muted}"
+                         HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="Codice sorgente"/>
+    </DockPanel>
+</UserControl>

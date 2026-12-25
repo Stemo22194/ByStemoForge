@@ -1,0 +1,30 @@
+{
+  "formato": 1,
+  "id": "form-contatto",
+  "tipo": "modulo",
+  "nome": "Form contatto",
+  "descrizione": "Nome, email e messaggio, con controlli.",
+  "versione": 1,
+  "verificato": "2026-12-25",
+  "tecnologia": "html",
+  "scope": [
+    "Form contatto"
+  ],
+  "campi": [
+    {
+      "chiave": "EMAIL",
+      "etichetta": "Email",
+      "tipo": "email",
+      "esempio": "info@example.com",
+      "obbligatorio": true
+    }
+  ],
+  "innesti": {
+    "stile": "stile.html",
+    "sezioni": "sezione.html"
+  },
+  "passaggi": [
+    "Collega il form al servizio che riceve i messaggi: per ora apre il programma di posta di chi scrive.",
+    "Inserisci il link alla privacy policy nel form."
+  ]
+}

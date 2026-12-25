@@ -1,0 +1,245 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
+
+namespace ByStemo.Forge.Core;
+
+public record OutputFile(string Path, byte[] Content);
+
+public class Composition
+{
+    public List<OutputFile> Files { get; } = new();
+    /// <summary>What is left to do by hand, with the template it comes from.</summary>
+    public List<ManualStep> Steps { get; } = new();
+    /// <summary>The page that receives the modules.</summary>
+    public string? Page { get; set; }
+}
+
+public record ManualStep([property: JsonPropertyName("modello")] string Template, [property: JsonPropertyName("testo")] string Text)
+{
+    [JsonPropertyName("fatto")] public bool Done { get; set; }
+}
+
+/// <summary>Source files changed for one project only: template id, then file, then its whole text.</summary>
+public class SourceEdits : Dictionary<string, Dictionary<string, string>>
+{
+    public string? Find(string template, string file) => TryGetValue(template, out var files) && files.TryGetValue(file, out var text) ? text : null;
+
+    public void Set(string template, string file, string? text)
+    {
+        if (text != null)
+        {
+            if (!TryGetValue(template, out var files)) this[template] = files = new();
+            files[file] = text;
+        }
+        else if (TryGetValue(template, out var files) && files.Remove(file) && files.Count == 0)
+            Remove(template);
+    }
+
+    public SourceEdits Copy()
+    {
+        var copy = new SourceEdits();
+        foreach (var (template, files) in this) copy[template] = new(files);
+        return copy;
+    }
+}
+
+/// <summary>Puts a base and its modules together. Works in memory: nothing is written here.</summary>
+public static class Composer
+{
+    public const string SectionJoint = "sezioni", ByHandFolder = "da-inserire";
+
+    public static List<TemplateField> Fields(IEnumerable<Template> templates) => templates.SelectMany(t => t.Fields)
+        .GroupBy(f => f.Key)
+        // The same datum in several templates is asked once, and is required if any of them requires it.
+        .Select(g => new TemplateField
+        {
+            Key = g.Key, Label = g.First().Label, Type = g.First().Type, Example = g.First().Example,
+            Options = g.First().Options, Required = g.Any(f => f.Required)
+        }).ToList();
+
+    /// <param name="preview">Uses the examples for the missing values and marks fields and modules.</param>
+    public static Composition Compose(Template template, IReadOnlyList<Template> modules, IReadOnlyDictionary<string, string> data, bool preview = false, SourceEdits? edits = null)
+    {
+        var result = new Composition();
+        var values = new Dictionary<string, string>();
+        var examples = new HashSet<string>();
+        foreach (var field in Fields(modules.Prepend(template)))
+        {
+            var value = field.Resolve(data.GetValueOrDefault(field.Key));
+            if (preview && (value.Length == 0 || field.Problem(value) != null))
+            {
+                value = field.Example;
+                examples.Add(field.Key);
+            }
+            values[field.Key] = value;
+        }
+
+        var texts = new Dictionary<string, (string Text, TextContent Source)>(StringComparer.OrdinalIgnoreCase);
+        var binaries = new Dictionary<string, byte[]>(StringComparer.OrdinalIgnoreCase);
+        void Collect(Template source)
+        {
+            if (!Directory.Exists(source.FilesPath)) return;
+            foreach (var file in ForgeFiles.List(source.FilesPath))
+            {
+                var target = Placeholders.FillPath(file, values);
+                var bytes = File.ReadAllBytes(Path.Combine(source.FilesPath, file));
+                if (texts.ContainsKey(target) || binaries.ContainsKey(target))
+                    throw new ForgeException($"\"{source.Name}\" contiene il file {target}, già presente nel progetto. Togli uno dei due modelli o rinomina il file.");
+                if (ForgeFiles.ReadText(bytes) is { } text)
+                    texts[target] = (edits?.Find(source.Id, Template.FilesFolder + "/" + file.Replace('\\', '/')) ?? text.Text, text);
+                else binaries[target] = bytes;
+            }
+        }
+        Collect(template);
+        var own = texts.Keys.ToList();
+        foreach (var module in modules) Collect(module);
+
+        result.Page = own.Where(f => HasJoint(texts[f].Text, SectionJoint)).OrderBy(Rank).FirstOrDefault()
+            ?? own.Where(f => f.EndsWith(".html", StringComparison.OrdinalIgnoreCase)).OrderBy(Rank).FirstOrDefault();
+
+        foreach (var module in modules)
+        {
+            foreach (var (joint, file) in module.Joints ?? new())
+            {
+                var part = module.ReadSource(file);
+                var code = edits?.Find(module.Id, file.Replace('\\', '/')) ?? part.Text;
+                var target = result.Page != null && HasJoint(texts[result.Page].Text, joint)
+                    ? result.Page
+                    : own.Where(f => HasJoint(texts[f].Text, joint)).OrderBy(Rank).FirstOrDefault();
+                if (target == null)
+                {
+                    var saved = Path.Combine(ByHandFolder, module.Id, Path.GetFileName(file));
+                    texts[saved] = (code, part);
+                    result.Steps.Add(new(module.Name, $"Inserisci a mano il contenuto di {saved.Replace('\\', '/')}: la base non ha il punto \"{joint}\"."));
+                    continue;
+                }
+                var content = code.Trim('\r', '\n');
+                if (preview && joint == SectionJoint)
+                    content = $"<!--forge-inizio:{module.Id}-->{content}<!--forge-fine:{module.Id}-->";
+                texts[target] = (Insert(texts[target].Text, joint, content), texts[target].Source);
+            }
+        }
+
+        foreach (var (path, (text, source)) in texts)
+        {
+            var filled = Placeholders.Fill(text, path, values, preview, examples);
+            result.Files.Add(new(path, source.ToBytes(filled)));
+        }
+        foreach (var (path, bytes) in binaries)
+            result.Files.Add(new(path, bytes));
+        result.Files.Sort((a, b) => string.Compare(a.Path, b.Path, StringComparison.OrdinalIgnoreCase));
+
+        result.Steps.InsertRange(0, modules.Prepend(template).SelectMany(t => t.Steps.Select(s => new ManualStep(t.Name, s))));
+        return result;
+    }
+
+    private static int Rank(string path) => path.Equals("index.html", StringComparison.OrdinalIgnoreCase) ? 0 : 1 + path.Count(ch => ch is '\\' or '/');
+
+    // A comment of any language: "<!-- forge:sezioni -->", "// forge:rotte", "# forge:voci"...
+    private static Regex Joint(string name) => new($@"<!--[ \t]*forge:{Regex.Escape(name)}[ \t]*-->|\{{?/\*[ \t]*forge:{Regex.Escape(name)}[ \t]*\*/\}}?|(?://|#|--)[ \t]*forge:{Regex.Escape(name)}(?=[ \t]*\r?$)", RegexOptions.Multiline);
+
+    public static bool HasJoint(string text, string name) => Joint(name).IsMatch(text);
+
+    /// <summary>Adds a part above the comment, which stays in place for the next one.</summary>
+    private static string Insert(string text, string joint, string part)
+    {
+        var match = Joint(joint).Match(text);
+        var newline = text.Contains("\r\n") ? "\r\n" : "\n";
+        var lineStart = match.Index == 0 ? 0 : text.LastIndexOf('\n', match.Index - 1) + 1;
+        var indent = text[lineStart..match.Index];
+        part = Regex.Replace(part, "\r?\n", newline);
+        return indent.Trim().Length == 0
+            ? text.Insert(lineStart, part + newline)
+            : text.Insert(match.Index, part);
+    }
+}
+
+/// <summary>The memory left in a created project (forge.json).</summary>
+public class ProjectRecord
+{
+    public const string FileName = "forge.json", StepsName = "DA-FARE.md";
+
+    public record Used([property: JsonPropertyName("id")] string Id, [property: JsonPropertyName("versione")] int Version);
+
+    [JsonPropertyName("formato")] public int Format { get; set; } = 1;
+    [JsonPropertyName("creato")] public DateTime Created { get; set; } = DateTime.Now;
+    [JsonPropertyName("base")] public Used Base { get; set; } = null!;
+    [JsonPropertyName("moduli")] public List<Used> Modules { get; set; } = new();
+    [JsonPropertyName("valori")] public Dictionary<string, string> Values { get; set; } = new();
+    /// <summary>Files whose code was changed for this project, as "id/file".</summary>
+    [JsonPropertyName("modificati")] public List<string> Edited { get; set; } = new();
+    [JsonPropertyName("passaggi")] public List<ManualStep> Steps { get; set; } = new();
+}
+
+public static class ProjectWriter
+{
+    /// <summary>Creates the project in one move: a failure leaves nothing behind, and nothing is overwritten.</summary>
+    public static string Create(string destination, Template template, IReadOnlyList<Template> modules, IReadOnlyDictionary<string, string> data, IReadOnlySet<string>? done = null, SourceEdits? edits = null)
+    {
+        foreach (var field in Composer.Fields(modules.Prepend(template)))
+            if (field.Problem(data.GetValueOrDefault(field.Key)) is { } problem)
+                throw new ForgeException($"{field.Label}: {problem}");
+
+        string target;
+        try
+        {
+            if (!Path.IsPathFullyQualified(destination.Trim())) throw new ArgumentException("relative");
+            target = Path.GetFullPath(destination.Trim()).TrimEnd('\\', '/');
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            throw new ForgeException("La cartella di destinazione non è valida. Scrivi un percorso completo, come C:\\Progetti\\nome.", ex);
+        }
+        if (Path.GetDirectoryName(target) is not { } parent)
+            throw new ForgeException("Scegli una cartella, non un intero disco.");
+        if (File.Exists(target))
+            throw new ForgeException("Esiste già un file con questo nome.");
+        if (Directory.Exists(target) && Directory.EnumerateFileSystemEntries(target).Any())
+            throw new ForgeException("La cartella contiene già qualcosa. Scegline un'altra: Forge non sovrascrive.");
+
+        var composition = Composer.Compose(template, modules, data, edits: edits);
+        foreach (var step in composition.Steps)
+            step.Done = done?.Contains(step.Text) == true;
+        if (composition.Files.FirstOrDefault(f => f.Path.Equals(ProjectRecord.FileName, StringComparison.OrdinalIgnoreCase) || f.Path.Equals(ProjectRecord.StepsName, StringComparison.OrdinalIgnoreCase)) is { } reserved)
+            throw new ForgeException($"Il modello contiene {reserved.Path}, un nome riservato a Forge.");
+        var record = new ProjectRecord
+        {
+            Base = new(template.Id, template.Version),
+            Modules = modules.Select(m => new ProjectRecord.Used(m.Id, m.Version)).ToList(),
+            Values = Composer.Fields(modules.Prepend(template)).ToDictionary(f => f.Key, f => f.Resolve(data.GetValueOrDefault(f.Key))),
+            Edited = (edits ?? new()).Where(e => modules.Prepend(template).Any(t => t.Id == e.Key)).SelectMany(e => e.Value.Keys.Select(f => $"{e.Key}/{f}")).ToList(),
+            Steps = composition.Steps
+        };
+
+        var draft = Path.Combine(parent, $".{Path.GetFileName(target)}.forge-{Guid.NewGuid().ToString("N")[..8]}");
+        try
+        {
+            Directory.CreateDirectory(draft);
+            foreach (var file in composition.Files)
+            {
+                var path = ForgeFiles.Inside(draft, file.Path);
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllBytes(path, file.Content);
+            }
+            File.WriteAllText(Path.Combine(draft, ProjectRecord.FileName), JsonSerializer.Serialize(record, Template.Json));
+            if (composition.Steps.Count > 0)
+                File.WriteAllText(Path.Combine(draft, ProjectRecord.StepsName), "# Da completare a mano\n\n"
+                    + string.Concat(composition.Steps.Select(s => $"- [{(s.Done ? 'x' : ' ')}] {s.Text} ({s.Template})\n"))
+                    + "\nQuesto file e forge.json servono a te: non pubblicarli insieme al sito.\n");
+            if (Directory.Exists(target))
+                Directory.Delete(target); // Empty, checked above: a file added meanwhile makes this fail.
+            Directory.Move(draft, target);
+            return target;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            throw new ForgeException("Non è stato possibile scrivere nella cartella scelta. Controlla lo spazio e i permessi, o scegline un'altra.", ex);
+        }
+        finally
+        {
+            try { if (Directory.Exists(draft)) Directory.Delete(draft, recursive: true); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
+}

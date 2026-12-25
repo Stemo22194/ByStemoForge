@@ -1,0 +1,12 @@
+  <style>
+    .form-contatto { padding: clamp(56px, 9vw, 112px) var(--margine, clamp(20px, 6vw, 88px)); }
+    .form-contatto h2 { margin: 0 0 28px; }
+    .form-contatto { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 32px clamp(32px, 7vw, 110px); }
+    .form-contatto form { display: grid; gap: 18px; }
+    .form-contatto label { display: grid; gap: 6px; font-weight: 600; }
+    .form-contatto input:not([type=checkbox]), .form-contatto textarea { width: 100%; padding: 12px 14px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); background: transparent; color: inherit; font: inherit; font-weight: 400; }
+    .form-contatto textarea { min-height: 132px; resize: vertical; }
+    .form-contatto__consenso { display: flex !important; align-items: start; gap: 10px !important; font-weight: 400 !important; font-size: 15px; }
+    .form-contatto__consenso input { margin-top: 5px; }
+    .form-contatto .pulsante { justify-self: start; margin: 0; background: var(--colore-principale, #222); color: var(--colore-su-principale, #fff); }
+  </style>

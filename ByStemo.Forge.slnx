@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ByStemo.Forge.Core/ByStemo.Forge.Core.csproj" />
+    <Project Path="src/ByStemo.Forge.UI/ByStemo.Forge.UI.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ByStemo.Forge.Tests/ByStemo.Forge.Tests.csproj" />
+  </Folder>
+</Solution>

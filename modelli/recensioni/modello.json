@@ -1,0 +1,21 @@
+{
+  "formato": 1,
+  "id": "recensioni",
+  "tipo": "modulo",
+  "nome": "Recensioni",
+  "descrizione": "Citazioni dei clienti con la fonte.",
+  "versione": 1,
+  "verificato": "2026-12-25",
+  "tecnologia": "html",
+  "scope": [
+    "Sito vetrina"
+  ],
+  "campi": [],
+  "innesti": {
+    "stile": "stile.html",
+    "sezioni": "sezione.html"
+  },
+  "passaggi": [
+    "Inserisci recensioni vere, con il permesso di chi le ha scritte."
+  ]
+}

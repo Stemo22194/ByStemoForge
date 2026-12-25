@@ -1,0 +1,21 @@
+{
+  "formato": 1,
+  "id": "listino",
+  "tipo": "modulo",
+  "nome": "Listino",
+  "descrizione": "Menu o prezzi divisi per categoria.",
+  "versione": 1,
+  "verificato": "2026-12-25",
+  "tecnologia": "html",
+  "scope": [
+    "Sito vetrina"
+  ],
+  "campi": [],
+  "innesti": {
+    "stile": "stile.html",
+    "sezioni": "sezione.html"
+  },
+  "passaggi": [
+    "Scrivi voci e prezzi nella sezione Listino di index.html."
+  ]
+}
