@@ -150,7 +150,7 @@ Nel progetto creato resta un file `forge.json` con base, moduli, versioni e valo
 
 Forge è uno **strumento da studio**: pannelli affiancati, molte informazioni a vista, colore solo per ciò che è selezionato. Si distingue da Scope perché non ha menu laterale né riquadri arrotondati: le sezioni stanno in alto e lo spazio è diviso da linee sottili.
 
-Dal design system restano monogramma, Manrope e Inter, le tre palette. Ogni palette ha una versione chiara e una scura.
+Il logo di Forge è un'incudine su fondo rame, sempre uguale qualunque sia la palette scelta. Dal design system restano Manrope, Inter e le tre palette. Ogni palette ha una versione chiara e una scura.
 
 ### Le tre schermate
 

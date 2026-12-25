@@ -11,13 +11,7 @@
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto" MaxWidth="360"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                 <StackPanel Orientation="Horizontal">
-                    <Viewbox Width="23" Height="20" Margin="4,0,9,0">
-                        <Canvas Width="118" Height="100">
-                            <Canvas.RenderTransform><TranslateTransform X="-8" Y="-14"/></Canvas.RenderTransform>
-                            <Path Data="{StaticResource monogram-accent}" Fill="{DynamicResource color-accent}"/>
-                            <Path Data="{StaticResource monogram-primary}" Fill="{DynamicResource color-text}"/>
-                        </Canvas>
-                    </Viewbox>
+                    <Image Source="{StaticResource app-mark}" Width="24" Height="24" Margin="4,0,9,0"/>
                     <TextBlock Text="Forge" FontFamily="{StaticResource font-display}" FontWeight="Bold" FontSize="15" VerticalAlignment="Center" Margin="0,0,16,0"/>
                     <RadioButton x:Name="ModelsTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Modelli" Tag="0" Checked="Section_Checked"/>
                     <RadioButton x:Name="ProjectTab" Style="{StaticResource Tab}" GroupName="Sections" Content="Progetto" Tag="1" Checked="Section_Checked"/>

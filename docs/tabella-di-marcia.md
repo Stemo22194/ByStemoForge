@@ -8,8 +8,7 @@ Le versioni sono quelle pubbliche: la 0.1 è la prima caricata su GitHub. L'ordi
 | **0.2** | Progetti riaperti per aggiungere moduli, collegamento con Scope | Fatta |
 | **0.3** | Logo e foto del cliente | Fatta |
 | **0.4** | Creare un modello da zero dentro Forge | Fatta |
-| **0.5** | Esportazione | Da fare |
-| **1.0** | Versione stabile: nome definitivo, guida breve, prova completa su un cliente reale | Alla fine |
+| **1.0** | Esportazione e prima versione stabile | Da fare |
 
 ## 0.4: creare un modello da zero
 
@@ -18,13 +17,19 @@ Le versioni sono quelle pubbliche: la 0.1 è la prima caricata su GitHub. L'ordi
 - Anteprima accanto al codice, aggiornata mentre si scrive.
 - Parti variabili gestite da un elenco, senza scrivere `modello.json` a mano.
 
-## 0.5: esportazione
+## 1.0: esportazione e versione stabile
 
 - Il codice della pagina costruita a blocchi: cartella o archivio ZIP pronto da pubblicare, senza `forge.json` e `DA-FARE.md`.
 - La pagina in un unico file HTML, con stile e immagini inclusi.
 - Un singolo blocco con il suo codice, da usare fuori da Forge.
 - Uno o più modelli in un archivio, da copiare su un altro computer o tenere come riserva, e la loro importazione.
 - L'elenco delle cose da fare e l'immagine dell'anteprima, da mandare al cliente.
+
+Prima di pubblicarla:
+
+- Nome definitivo.
+- Guida breve.
+- Prova completa su un cliente reale.
 
 ## Da decidere
 
