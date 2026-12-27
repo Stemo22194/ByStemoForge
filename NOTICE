@@ -1,0 +1,48 @@
+ByStemo Forge
+Copyright 2026 By Stemo
+
+Il codice è distribuito con licenza Apache 2.0: il testo è nel file LICENSE.
+
+Il nome, il logo e il motto By Stemo, con i relativi disegni, non sono
+compresi nella licenza. Le regole sono nel file MARCHIO.md.
+
+I modelli di esempio della cartella modelli hanno anche un permesso in più:
+chi li usa per creare un sito, con o senza Forge, può usarlo, modificarlo,
+venderlo e consegnarlo senza allegare la licenza e senza citare By Stemo.
+I siti creati con Forge appartengono a chi li crea.
+
+----
+
+Il programma comprende o usa componenti di altri autori, ciascuno con la
+propria licenza:
+
+- AvalonEdit 6.3.1.120
+  Copyright (c) 2000-2025 AlphaSierraPapa for the SharpDevelop Team
+  Licenza: MIT
+  Testo: licenze/AvalonEdit.txt
+- Microsoft.Data.Sqlite 8.0.11
+  Microsoft Corporation
+  Licenza: MIT
+  Testo: licenze/MIT-Microsoft.txt
+- SQLitePCLRaw 2.1.6
+  Copyright 2014-2023 SourceGear, LLC
+  Licenza: Apache 2.0
+  Testo: LICENSE
+- SQLite
+  Licenza: pubblico dominio
+- Microsoft Edge WebView2 1.0.4443.33
+  Microsoft Corporation
+  Licenza: BSD a 3 clausole
+  Testo: licenze/WebView2.txt e WebView2-avvisi.txt
+- .NET 8 e Windows Desktop Runtime
+  .NET Foundation and Contributors
+  Licenza: MIT
+  Testo: licenze/DotNet.txt, DotNet-avvisi.txt e WindowsDesktop.txt
+- Inter (caratteri)
+  Copyright 2016 The Inter Project Authors, https://github.com/rsms/inter
+  Licenza: SIL Open Font License 1.1
+  Testo: licenze/Caratteri-OFL.txt
+- Manrope (caratteri)
+  Copyright 2018 The Manrope Project Authors (https://github.com/sharanda/manrope)
+  Licenza: SIL Open Font License 1.1
+  Testo: licenze/Caratteri-OFL.txt

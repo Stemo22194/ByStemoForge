@@ -50,3 +50,9 @@ L'anteprima usa Microsoft Edge WebView2, già presente in Windows 11.
 Impostazioni, bozza e registro degli errori stanno in `%APPDATA%\ByStemo\Forge`. La variabile `BYSTEMO_FORGE_DATA` sposta tutto in un'altra cartella, per le prove. `BYSTEMO_SCOPE_DATA` fa lo stesso per l'archivio di Scope.
 
 Prima di aggiornare un progetto, Forge conserva i file che cambia in `%APPDATA%\ByStemo\Forge\copie`.
+
+## Licenza
+
+Copyright 2026 By Stemo. Il codice è distribuito con licenza [Apache 2.0](LICENSE): si può usare, modificare e vendere, conservando licenza e crediti. Nome, logo e motto By Stemo sono esclusi: le regole sono in [MARCHIO.md](MARCHIO.md). Componenti di altri autori e relative licenze sono in [NOTICE](NOTICE) e nella cartella [licenze](licenze).
+
+**I siti creati con Forge sono di chi li crea.** Anche partendo dai modelli di esempio si possono modificare, vendere e consegnare al cliente senza allegare la licenza e senza citare By Stemo.

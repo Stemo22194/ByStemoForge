@@ -72,7 +72,7 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private void OpenProject(string folder)
+    public void OpenProject(string folder)
     {
         // Already open: opening it again would lose what is being added.
         var same = Workspace.Opened is { } opened && Core.RecentProjects.Same(opened.Folder, folder);

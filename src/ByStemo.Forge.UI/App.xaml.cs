@@ -19,8 +19,11 @@ public partial class App : Application
             var settings = Settings.Load();
             Skin.Apply(settings.Palette, settings.Dark);
             Workspace.Start(settings);
-            MainWindow = new MainWindow();
-            MainWindow.Show();
+            var window = new MainWindow();
+            MainWindow = window;
+            window.Show();
+            // Another program of the suite may ask for a project.
+            if (e.Args.FirstOrDefault() is { } project && System.IO.Directory.Exists(project)) window.OpenProject(project);
             _ = Task.Run(Preview.PreviewHost.CleanUp);
         }
         catch (Exception ex)
